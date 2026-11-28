@@ -229,6 +229,12 @@ private fun ServiceCard(vm: AppViewModel, saved: ServiceConfig, expanded: Boolea
     val toast = LocalToast.current
     val dirty = draft != saved
 
+    // Check the saved connection as soon as the card is shown (and again whenever it's saved),
+    // so the dot reflects the real state instead of staying grey until a manual test.
+    LaunchedEffect(saved) {
+        result = if (saved.configured) vm.services.check(t, saved) else null
+    }
+
     Panel(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(14.dp),
