@@ -89,7 +89,7 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
                 .setTitle("Arr Control")
-                .setSubtitle("Sblocca per accedere ai tuoi server")
+                .setSubtitle("Unlock to access your servers")
                 .setAllowedAuthenticators(authenticators)
                 .build()
         )
@@ -104,9 +104,9 @@ private fun LockScreen(onUnlock: () -> Unit) {
     ) {
         Icon(Icons.Rounded.Fingerprint, null, tint = C.Accent, modifier = Modifier.size(72.dp))
         Spacer(Modifier.height(16.dp))
-        Text("Arr Control è bloccata", style = T.h2)
+        Text("Arr Control is locked", style = T.h2)
         Spacer(Modifier.height(24.dp))
-        PrimaryButton("Sblocca", onUnlock, Modifier.fillMaxWidth())
+        PrimaryButton("Unlock", onUnlock, Modifier.fillMaxWidth())
     }
 }
 
@@ -126,7 +126,7 @@ object Notifier {
 
     fun notify(ctx: Context, id: Int, title: String, text: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Eventi server", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Server events", NotificationManager.IMPORTANCE_DEFAULT))
         val pi = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notify)
@@ -155,7 +155,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 val done = d.torrents.filter { it.progress >= 1f }
                 val known = prefs.getStringSet("done", null)
                 if (known != null) done.filter { it.hash !in known }.take(5).forEach {
-                    Notifier.notify(ctx, it.hash.hashCode(), "Download completato", it.name)
+                    Notifier.notify(ctx, it.hash.hashCode(), "Download complete", it.name)
                 }
                 edit.putStringSet("done", done.map { it.hash }.toSet())
             }
@@ -165,7 +165,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val wasDown = prefs.getStringSet("down", emptySet())!!
         val down = statuses.filter { !it.ok }.map { it.type.name }.toSet()
         statuses.filter { !it.ok && it.type.name !in wasDown }.forEach {
-            Notifier.notify(ctx, 2000 + it.type.ordinal, "${it.type.label} offline", it.error ?: "Il servizio non risponde")
+            Notifier.notify(ctx, 2000 + it.type.ordinal, "${it.type.label} offline", it.error ?: "The service is not responding")
         }
         edit.putStringSet("down", down).apply()
         return Result.success()

@@ -40,12 +40,12 @@ fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 class ApiException(message: String) : Exception(message)
 
 fun friendlyError(e: Throwable): String = when (e) {
-    is ApiException -> e.message ?: "Errore"
-    is UnknownHostException -> "Host non trovato: controlla l'URL o la VPN"
-    is ConnectException -> "Server non raggiungibile"
-    is SocketTimeoutException -> "Timeout: il server non risponde"
-    is SSLException -> "Errore certificato HTTPS (prova 'Ignora certificato')"
-    is IllegalArgumentException -> "URL non valido"
+    is ApiException -> e.message ?: "Error"
+    is UnknownHostException -> "Host not found: check the URL or your VPN"
+    is ConnectException -> "Server unreachable"
+    is SocketTimeoutException -> "Timeout: the server is not responding"
+    is SSLException -> "HTTPS certificate error (try 'Ignore certificate')"
+    is IllegalArgumentException -> "Invalid URL"
     else -> e.message ?: e.javaClass.simpleName
 }
 
@@ -103,15 +103,15 @@ abstract class KeyedApi(protected val cfg: ServiceConfig, private val prefix: St
             if (!resp.isSuccessful) {
                 throw ApiException(
                     when (resp.code) {
-                        401, 403 -> "${cfg.type.label}: API key non valida"
-                        404 -> "${cfg.type.label}: endpoint non trovato (URL corretto?)"
+                        401, 403 -> "${cfg.type.label}: invalid API key"
+                        404 -> "${cfg.type.label}: endpoint not found (is the URL right?)"
                         else -> "${cfg.type.label}: HTTP ${resp.code} ${extractMessage(txt)}"
                     }
                 )
             }
             if (txt.isBlank()) JsonNull
             else runCatching { JsonFmt.parseToJsonElement(txt) }.getOrElse {
-                throw ApiException("${cfg.type.label}: risposta non valida (è davvero ${cfg.type.label}?)")
+                throw ApiException("${cfg.type.label}: invalid response (is this really ${cfg.type.label}?)")
             }
         }
     }
@@ -135,11 +135,11 @@ class QbitApi(private val cfg: ServiceConfig) {
         val body = FormBody.Builder().add("username", cfg.user).add("password", cfg.pass).build()
         client.newCall(req("/api/v2/auth/login").post(body).build()).execute().use { r ->
             val txt = r.body?.string().orEmpty()
-            if (r.code == 403) throw ApiException("qBittorrent: IP bloccato per troppi tentativi")
+            if (r.code == 403) throw ApiException("qBittorrent: IP banned after too many attempts")
             if (!r.isSuccessful) throw ApiException("qBittorrent: HTTP ${r.code}")
             val cookie = r.headers("Set-Cookie").firstOrNull { it.startsWith("SID=") || it.startsWith("QBT_SID") }
             if (cookie != null) sid = cookie.substringBefore(';')
-            else if (txt.trim() != "Ok.") throw ApiException("qBittorrent: utente o password errati")
+            else if (txt.trim() != "Ok.") throw ApiException("qBittorrent: wrong username or password")
             else sid = "" // auth bypass for local network
         }
     }

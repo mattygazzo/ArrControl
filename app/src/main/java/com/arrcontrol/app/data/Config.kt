@@ -22,8 +22,8 @@ enum class ServiceType(
     RADARR("Radarr", 7878, false, 0xFFFFC230, 0xFF2B2410, "R", "Radarr › Settings › General › API Key"),
     SONARR("Sonarr", 8989, false, 0xFF35C5F4, 0xFF0F2A33, "S", "Sonarr › Settings › General › API Key"),
     PROWLARR("Prowlarr", 9696, false, 0xFFFF9A52, 0xFF2E1C10, "P", "Prowlarr › Settings › General › API Key"),
-    QBIT("qBittorrent", 8080, true, 0xFF4E9BFF, 0xFF112238, "qB", "Strumenti › Opzioni › Web UI"),
-    SEERR("Seerr", 5055, false, 0xFFC59BFF, 0xFF241A33, "Se", "Seerr › Impostazioni › Generale › Chiave API"),
+    QBIT("qBittorrent", 8080, true, 0xFF4E9BFF, 0xFF112238, "qB", "Tools › Options › Web UI"),
+    SEERR("Seerr", 5055, false, 0xFFC59BFF, 0xFF241A33, "Se", "Seerr › Settings › General › API Key"),
 }
 
 @Serializable
@@ -50,7 +50,7 @@ data class AppSettings(
     val addViaSeerr: Boolean = true,
     /** Ongoing notification with live progress while qBittorrent is downloading. */
     val downloadNotification: Boolean = true,
-    /** LG webOS TV ("Guarda in salotto"). */
+    /** LG webOS TV ("Watch on TV"). */
     val tvHost: String = "",
     val tvMac: String = "",
     val tvKey: String = "",

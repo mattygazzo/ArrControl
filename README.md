@@ -2,92 +2,94 @@
 
 # Arr Control
 
-**Il tuo media server di casa, in tasca.**
+**Your home media server, in your pocket.**
 
-App Android nativa per gestire da un'unica schermata **Radarr**, **Sonarr**, **Prowlarr**, **qBittorrent** e **Seerr**.
+A native Android app to manage **Radarr**, **Sonarr**, **Prowlarr**, **qBittorrent** and **Seerr** from a single place.
 
-Progettata e sviluppata con [Claude Code](https://claude.com/claude-code).
+Designed and built with [Claude Code](https://claude.com/claude-code).
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Versione](https://img.shields.io/badge/versione-1.5.1-4E9BFF)
-![Licenza](https://img.shields.io/badge/licenza-MIT-lightgrey)
-[![Claude Code](https://img.shields.io/badge/sviluppata%20con-Claude%20Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
+![Version](https://img.shields.io/badge/version-1.6-4E9BFF)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
+[![Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 <img src="docs/screenshots/01-home.jpg" width="200" alt="Home" />&nbsp;
-<img src="docs/screenshots/02-film.jpg" width="200" alt="Film" />&nbsp;
-<img src="docs/screenshots/06-scheda.jpg" width="200" alt="Scheda film" />
+<img src="docs/screenshots/02-movies.jpg" width="200" alt="Movies" />&nbsp;
+<img src="docs/screenshots/06-movie-detail.jpg" width="200" alt="Movie detail" />
 
 </div>
 
 ---
 
-## Cosa fa
+## What it does
 
-Arr Control mette insieme in un'app sola tutti i servizi dello stack *arr: invece di aprire cinque interfacce web dal browser del telefono, hai una Home con lo stato di tutto, la libreria sfogliabile con le locandine e i download in tempo reale.
+Arr Control brings every service of your *arr stack together in one app. Instead of juggling five web interfaces in your phone's browser, you get a Home screen with the status of everything, a browsable library with posters, and live downloads.
 
 ### 🏠 Home
-- Stato di ogni servizio (online/offline, versione, tempo di risposta)
-- Pannello **qBittorrent live** con velocità e torrent attivi
-- **Stasera cosa guardo?** pesca un film a caso dalla libreria
-- **Statistiche** della libreria: spazio, qualità, generi
+- Status of every service (online/offline, version, response time)
+- **Live qBittorrent** panel with speeds and active torrents
+- **What to watch tonight?** picks a random movie from your library
+- Library **statistics**: disk space, quality, genres
 
-### 🧭 Scopri
-- Tendenze, film e serie popolari, generi e **piattaforme di streaming italiane** (via Seerr)
-- Pagine di attori e registi, saghe complete, ricerca unificata
-- Richiesta di film e serie a Seerr, scegliendo anche le singole stagioni
+### 🧭 Discover
+- Trending titles, popular movies and series, genres and **streaming platforms** for your country (via Seerr)
+- Actor and director pages, full collections, unified search
+- Request movies and series on Seerr, down to individual seasons
 
-### 🎬 Film e 📺 Serie
-- Libreria Radarr e Sonarr con locandine, filtri (scaricati, mancanti, in corso…) e ricerca
-- Scheda dettagliata: file, qualità, codec, audio, lingue e sottotitoli
-- **Ricerca automatica** o **interattiva** delle release, per film, stagione o singolo episodio
-- Colori della scheda presi dalla locandina, con transizione animata poster → scheda
+### 🎬 Movies and 📺 Series
+- Your Radarr and Sonarr libraries with posters, filters (downloaded, missing, continuing…) and search
+- Detailed view: file, quality, codecs, audio, languages and subtitles
+- **Automatic** or **interactive** release search, for a movie, a season or a single episode
+- Detail screen colors taken from the poster, with an animated poster → detail transition
 
-### ⬇️ Download
-- Tutti i torrent di qBittorrent con avanzamento, velocità, seed/peer ed ETA
-- Pausa e ripresa (singolo o tutti), eliminazione con o senza file
-- Interruttore per i **limiti di velocità alternativi**
+### ⬇️ Downloads
+- Every qBittorrent torrent with progress, speed, seeds/peers and ETA
+- Pause and resume (one or all), delete with or without files
+- Toggle for **alternative speed limits**
 
-### 📱 Integrazione con Android
-- **Notifica di download** con avanzamento live (Live Update di Android 16, compare nella Now Bar)
-- Notifiche per download completati e servizi offline
-- **Widget** per la schermata home e **riquadro rapido** per i limiti di velocità
-- **Scorciatoie** sull'icona dell'app
-- **Condividi verso l'app** link da IMDb, TMDB, YouTube o Letterboxd per trovare subito il titolo
-- **Guarda in salotto**: apre il film sulla TV LG webOS (Plex o Jellyfin)
-- Blocco con impronta digitale; credenziali salvate cifrate sul dispositivo
+### 📱 Android integration
+- **Download notification** with live progress (Android 16 Live Update, shown in the Now Bar)
+- Notifications for completed downloads and offline services
+- Home screen **widget** and **Quick Settings tile** for speed limits
+- App icon **shortcuts**
+- **Share to the app** links from IMDb, TMDB, YouTube or Letterboxd to jump straight to the title
+- **Watch on TV**: opens the movie on an LG webOS TV (Plex or Jellyfin)
+- Fingerprint lock; credentials stored encrypted on the device
 
 <div align="center">
 
-<img src="docs/screenshots/05-scopri.jpg" width="200" alt="Scopri" />&nbsp;
-<img src="docs/screenshots/04-serie.jpg" width="200" alt="Serie TV" />&nbsp;
-<img src="docs/screenshots/03-download.jpg" width="200" alt="Download" />
+<img src="docs/screenshots/05-discover.jpg" width="200" alt="Discover" />&nbsp;
+<img src="docs/screenshots/04-series.jpg" width="200" alt="TV Series" />&nbsp;
+<img src="docs/screenshots/03-downloads.jpg" width="200" alt="Downloads" />
 
 </div>
 
-## Installazione
+## Installation
 
-Scarica l'APK dall'ultima [Release](../../releases/latest) e installalo sul telefono (serve consentire l'installazione da origini sconosciute).
+Download the APK from the latest [Release](../../releases/latest) and install it on your phone (you'll need to allow installs from unknown sources).
 
-Requisiti: Android 8.0 o superiore, e il telefono deve poter raggiungere i servizi (stessa rete di casa, VPN tipo Tailscale/WireGuard, oppure reverse proxy).
+Requirements: Android 8.0 or later, and your phone must be able to reach the services (same home network, a VPN such as Tailscale/WireGuard, or a reverse proxy).
 
-## Configurazione
+## Setup
 
-Al primo avvio apri **Impostazioni** (l'ingranaggio in Home) e inserisci per ogni servizio l'indirizzo e la chiave:
+On first launch open **Settings** (the gear icon on Home) and enter the address and key for each service. You can also let the app detect them on your network.
 
-| Servizio | Porta predefinita | Dove trovi la chiave |
+| Service | Default port | Where to find the key |
 |---|---|---|
 | Radarr | 7878 | Settings › General › API Key |
 | Sonarr | 8989 | Settings › General › API Key |
 | Prowlarr | 9696 | Settings › General › API Key |
-| qBittorrent | 8080 | utente e password della Web UI |
-| Seerr | 5055 | Impostazioni › Generale › Chiave API |
+| qBittorrent | 8080 | Web UI username and password |
+| Seerr | 5055 | Settings › General › API Key |
 
-Ogni servizio è facoltativo: le sezioni dei servizi non configurati restano semplicemente vuote.
+Every service is optional: sections for services you haven't set up simply stay empty.
 
-## Compilare dal codice
+Titles, plots and streaming platforms follow your phone's language and country.
 
-Serve il JDK 17 e l'Android SDK (compileSdk 36).
+## Building from source
+
+You need JDK 17 and the Android SDK (compileSdk 36).
 
 ```bash
 git clone https://github.com/mattygazzo/ArrControl.git
@@ -95,32 +97,32 @@ cd ArrControl
 ./gradlew assembleRelease
 ```
 
-L'APK finisce in `app/build/outputs/apk/release/`. Senza la cartella `keystore/` (non inclusa nel repository) la build viene firmata con la chiave di debug.
+The APK ends up in `app/build/outputs/apk/release/`. Without the `keystore/` folder (not included in the repository) the build is signed with the debug key.
 
-## Tecnologie
+## Tech stack
 
 Kotlin · Jetpack Compose · Material 3 · Navigation Compose · OkHttp · kotlinx.serialization · Coil · WorkManager · EncryptedSharedPreferences
 
-## Note importanti
+## Important notes
 
-- **App non ufficiale.** Arr Control non è affiliata né approvata dai progetti Radarr, Sonarr, Prowlarr, qBittorrent, Seerr o da LG. I nomi sono usati solo per indicare con quali servizi funziona.
-- **Nessun contenuto incluso.** L'app è solo un'interfaccia verso servizi che installi e gestisci tu: non contiene, non cerca da sé e non distribuisce alcun contenuto multimediale. Sei responsabile di come usi i tuoi servizi e di rispettare le leggi sul diritto d'autore del tuo Paese.
-- **Nessuna garanzia.** Il software è fornito "così com'è", senza garanzie di alcun tipo (vedi [LICENSE](LICENSE)). Azioni come l'eliminazione di torrent e file agiscono davvero sui tuoi server: usale con attenzione.
-- **Sicurezza.** Le credenziali restano sul telefono, cifrate con Android Keystore, e vengono inviate solo ai tuoi server. Evita di esporre i servizi su Internet senza protezione: preferisci una VPN verso casa.
+- **Unofficial app.** Arr Control is not affiliated with or endorsed by the Radarr, Sonarr, Prowlarr, qBittorrent or Seerr projects, or by LG. Their names are used only to describe which services it works with.
+- **No content included.** The app is only a front end for services you install and run yourself: it does not contain, search for on its own, or distribute any media. You are responsible for how you use your services and for respecting the copyright laws of your country.
+- **No warranty.** The software is provided "as is", without warranty of any kind (see [LICENSE](LICENSE)). Actions such as deleting torrents and files really act on your servers: use them with care.
+- **Security.** Credentials stay on your phone, encrypted with the Android Keystore, and are only sent to your own servers. Avoid exposing your services to the internet without protection: prefer a VPN into your home network.
 
-## Crediti
+## Credits
 
 <img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" width="120" alt="TMDB" />
 
-Dati e immagini di film e serie forniti da [TMDB](https://www.themoviedb.org/) tramite Seerr. Questo prodotto usa l'API di TMDB ma non è approvato né certificato da TMDB.
+Movie and series data and images provided by [TMDB](https://www.themoviedb.org/) via Seerr. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-- Font [Inter](https://github.com/rsms/inter) e [Space Grotesk](https://github.com/floriankarsten/space-grotesk), sotto SIL Open Font License 1.1 (testi in [`licenses/`](licenses/))
-- Librerie AndroidX, Jetpack Compose, Kotlin, kotlinx, OkHttp e Coil, sotto Apache License 2.0
+- [Inter](https://github.com/rsms/inter) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk) fonts, under the SIL Open Font License 1.1 (full texts in [`licenses/`](licenses/))
+- AndroidX, Jetpack Compose, Kotlin, kotlinx, OkHttp and Coil libraries, under the Apache License 2.0
 
-## Licenza
+## License
 
-Distribuita con licenza [MIT](LICENSE): puoi usarla, modificarla e ridistribuirla liberamente, mantenendo l'avviso di copyright.
+Released under the [MIT](LICENSE) license: you are free to use, modify and redistribute it, as long as you keep the copyright notice.
 
 ---
 
-<sub>Gli screenshot usano dati e locandine di fantasia generati per la demo.</sub>
+<sub>Screenshots use made-up data and posters generated for the demo.</sub>

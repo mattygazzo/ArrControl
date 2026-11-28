@@ -68,25 +68,25 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.update { it.copy(notifications = granted) }
         Notifier.schedule(ctx, granted)
-        toast(if (granted) "Notifiche attive (controllo ogni 15 min)" else "Permesso notifiche negato")
+        toast(if (granted) "Notifications on (checked every 15 min)" else "Notification permission denied")
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
             ctx.contentResolver.openOutputStream(uri)?.use { it.write(vm.store.toJson(vm.settings).toByteArray()) }
-        }.onSuccess { toast("Configurazione esportata") }.onFailure { toast("Esportazione fallita") }
+        }.onSuccess { toast("Configuration exported") }.onFailure { toast("Export failed") }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             val txt = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
             val parsed = vm.store.fromJson(txt)
             vm.update { parsed }
-        }.onSuccess { toast("Configurazione importata") }.onFailure { toast("File non valido") }
+        }.onSuccess { toast("Configuration imported") }.onFailure { toast("Invalid file") }
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                BackHeader("Impostazioni", "Server e connessioni", { nav.popBackStack() })
+                BackHeader("Settings", "Servers and connections", { nav.popBackStack() })
                 val shape = RoundedCornerShape(18.dp)
                 Row(
                     Modifier.fillMaxWidth().clip(shape).background(C.Surface).border(BorderStroke(1.dp, Color(0xFF343A48)), shape)
@@ -97,8 +97,8 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                         Icon(Icons.Rounded.Wifi, null, tint = C.Accent, modifier = Modifier.size(20.dp))
                     }
                     Column {
-                        Text("Rileva servizi sulla rete", style = T.bodyStrong)
-                        Text("Prova le porte standard su un host (es. 192.168.1.50)", style = T.small)
+                        Text("Detect services on the network", style = T.bodyStrong)
+                        Text("Tries the standard ports on a host (e.g. 192.168.1.50)", style = T.small)
                     }
                 }
             }
@@ -112,7 +112,7 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                 Text("App", style = T.h3)
                 Panel(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Aggiornamento dati", style = T.body.copy(fontSize = 13.sp))
+                        Text("Refresh interval", style = T.body.copy(fontSize = 13.sp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(2, 5, 10, 30).forEach { sec ->
                                 val sel = s.refreshSec == sec
@@ -125,35 +125,35 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                         }
                     }
                     HorizontalDivider(color = C.Divider)
-                    ToggleRow("Notifiche", "Download completati, server offline", s.notifications) { v ->
+                    ToggleRow("Notifications", "Completed downloads, servers offline", s.notifications) { v ->
                         if (v && Build.VERSION.SDK_INT >= 33) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else { vm.update { it.copy(notifications = v) }; Notifier.schedule(ctx, v) }
                     }
                     HorizontalDivider(color = C.Divider)
-                    ToggleRow("Avanzamento download in notifica", "Notifica fissa con barra di avanzamento e pulsante pausa mentre qBittorrent scarica", s.downloadNotification) { v ->
+                    ToggleRow("Download progress notification", "Ongoing notification with a progress bar and pause button while qBittorrent is downloading", s.downloadNotification) { v ->
                         vm.update { it.copy(downloadNotification = v) }
                         if (v && Build.VERSION.SDK_INT >= 33) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
                         if (v) com.arrcontrol.app.DownloadMonitor.dismissed = false
                     }
                     HorizontalDivider(color = C.Divider)
-                    ToggleRow("Aggiungi tramite Seerr", "Film e serie nuovi vengono cercati e richiesti su Seerr invece che aggiunti direttamente in Radarr/Sonarr", s.addViaSeerr) { v -> vm.update { it.copy(addViaSeerr = v) } }
+                    ToggleRow("Add via Seerr", "New movies and series are searched and requested on Seerr instead of being added directly to Radarr/Sonarr", s.addViaSeerr) { v -> vm.update { it.copy(addViaSeerr = v) } }
                     HorizontalDivider(color = C.Divider)
-                    ToggleRow("Sblocco con impronta", "Chiede l'impronta all'apertura dell'app", s.biometric) { v -> vm.update { it.copy(biometric = v) } }
+                    ToggleRow("Fingerprint unlock", "Asks for your fingerprint when the app opens", s.biometric) { v -> vm.update { it.copy(biometric = v) } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SecondaryButton("Esporta config", { exporter.launch("arrcontrol-config.json") }, Modifier.weight(1f), icon = Icons.Rounded.Upload, height = 46.dp)
-                    SecondaryButton("Importa config", { importer.launch(arrayOf("application/json", "*/*")) }, Modifier.weight(1f), icon = Icons.Rounded.FileOpen, height = 46.dp)
+                    SecondaryButton("Export config", { exporter.launch("arrcontrol-config.json") }, Modifier.weight(1f), icon = Icons.Rounded.Upload, height = 46.dp)
+                    SecondaryButton("Import config", { importer.launch(arrayOf("application/json", "*/*")) }, Modifier.weight(1f), icon = Icons.Rounded.FileOpen, height = 46.dp)
                 }
-                Text("Credenziali cifrate sul dispositivo (Android Keystore). Il file esportato contiene le API key in chiaro: conservalo con cura.", style = T.tiny.copy(color = C.Dim))
+                Text("Credentials are encrypted on the device (Android Keystore). The exported file contains the API keys in plain text: keep it safe.", style = T.tiny.copy(color = C.Dim))
             }
         }
         item {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Arr Control $version · licenza MIT", style = T.tiny.copy(color = C.Dim))
-                Text("Dati e immagini di film e serie forniti da TMDB tramite Seerr. Questo prodotto usa l'API di TMDB ma non è approvato né certificato da TMDB.", style = T.tiny.copy(color = C.Dim))
-                Text("App non ufficiale, non affiliata a Radarr, Sonarr, Prowlarr, qBittorrent, Seerr o LG.", style = T.tiny.copy(color = C.Dim))
+                Text("Arr Control $version · MIT License", style = T.tiny.copy(color = C.Dim))
+                Text("Movie and series data and images provided by TMDB via Seerr. This product uses the TMDB API but is not endorsed or certified by TMDB.", style = T.tiny.copy(color = C.Dim))
+                Text("Unofficial app, not affiliated with Radarr, Sonarr, Prowlarr, qBittorrent, Seerr or LG.", style = T.tiny.copy(color = C.Dim))
             }
         }
     }
@@ -164,10 +164,10 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
         AlertDialog(
             onDismissRequest = { if (!scanning) showScan = false },
             containerColor = C.Surface,
-            title = { Text("Rileva servizi", style = T.h2) },
+            title = { Text("Detect services", style = T.h2) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("IP o nome dell'host dove girano i servizi. Verranno provate le porte 7878, 8989, 9696, 8080 e 5055.", style = T.small)
+                    Text("IP or hostname where the services run. Ports 7878, 8989, 9696, 8080 and 5055 will be tried.", style = T.small)
                     Field("Host", host, { host = it }, keyboard = KeyboardType.Uri)
                     if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth(), color = C.Accent, trackColor = C.Track)
                 }
@@ -179,12 +179,12 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                         val found = withContext(Dispatchers.IO) { scanHost(host) }
                         vm.update { st -> found.entries.fold(st) { acc, (t, url) -> acc.with(acc.of(t).copy(url = url)) } }
                         scanning = false; showScan = false
-                        toast(if (found.isEmpty()) "Nessun servizio trovato su $host" else "Trovati ${found.size} servizi: ${found.keys.joinToString { it.label }}")
+                        toast(if (found.isEmpty()) "No services found on $host" else "Found ${found.size} service${if (found.size == 1) "" else "s"}: ${found.keys.joinToString { it.label }}")
                         if (found.isNotEmpty()) open = found.keys.first()
                     }
-                }) { Text("Cerca", color = C.Accent) }
+                }) { Text("Search", color = C.Accent) }
             },
-            dismissButton = { TextButton({ showScan = false }, enabled = !scanning) { Text("Annulla", color = C.Text) } },
+            dismissButton = { TextButton({ showScan = false }, enabled = !scanning) { Text("Cancel", color = C.Text) } },
         )
     }
 }
@@ -209,7 +209,7 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit, secr
         visualTransformation = if (secret && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else keyboard, autoCorrectEnabled = false),
         trailingIcon = if (secret) ({
-            IconButton({ reveal = !reveal }) { Icon(if (reveal) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, "Mostra", tint = C.Muted) }
+            IconButton({ reveal = !reveal }) { Icon(if (reveal) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, "Show", tint = C.Muted) }
         }) else null,
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
@@ -237,7 +237,7 @@ private fun ServiceCard(vm: AppViewModel, saved: ServiceConfig, expanded: Boolea
             ServiceBadge(t, 36.dp)
             Column(Modifier.weight(1f)) {
                 Text(t.label, style = T.bodyStrong)
-                Text(when { saved.configured -> saved.base; saved.base.isNotBlank() -> "${saved.base} · manca API key"; else -> "Non configurato" }, style = T.small, maxLines = 1)
+                Text(when { saved.configured -> saved.base; saved.base.isNotBlank() -> "${saved.base} · API key missing"; else -> "Not set up" }, style = T.small, maxLines = 1)
             }
             Dot(when { result?.ok == true -> C.Ok; result != null -> C.Err; saved.configured -> C.Muted; else -> C.Border2 }, 9.dp)
             Icon(Icons.Rounded.ExpandMore, null, tint = C.Muted, modifier = Modifier.rotate(if (expanded) 180f else 0f))
@@ -246,42 +246,42 @@ private fun ServiceCard(vm: AppViewModel, saved: ServiceConfig, expanded: Boolea
             HorizontalDivider(color = C.Divider)
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field("URL", draft.url, { draft = draft.copy(url = it.trim()) }, keyboard = KeyboardType.Uri)
-                Text("Es. http://192.168.1.50:${t.defaultPort} (aggiungi il percorso se usi un URL base, es. /${t.label.lowercase()})", style = T.tiny.copy(color = C.Dim))
+                Text("E.g. http://192.168.1.50:${t.defaultPort} (add the path if you use a URL base, e.g. /${t.label.lowercase()})", style = T.tiny.copy(color = C.Dim))
                 if (t.usesLogin) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Field("Utente", draft.user, { draft = draft.copy(user = it) }, modifier = Modifier.weight(1f))
+                        Field("Username", draft.user, { draft = draft.copy(user = it) }, modifier = Modifier.weight(1f))
                         Field("Password", draft.pass, { draft = draft.copy(pass = it) }, secret = true, modifier = Modifier.weight(1f))
                     }
-                    Text("Se hai abilitato 'Salta autenticazione per client in LAN' puoi lasciarli vuoti.", style = T.tiny.copy(color = C.Dim))
+                    Text("If you enabled 'Bypass authentication for clients on localhost/whitelisted subnets' you can leave them empty.", style = T.tiny.copy(color = C.Dim))
                 } else {
                     Field("API key", draft.apiKey, { draft = draft.copy(apiKey = it.trim()) }, secret = true)
                     Text(t.keyHint, style = T.tiny.copy(color = C.Dim))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Ignora certificato self-signed", style = T.body.copy(fontSize = 13.sp, color = C.Text2), modifier = Modifier.weight(1f))
+                    Text("Ignore self-signed certificate", style = T.body.copy(fontSize = 13.sp, color = C.Text2), modifier = Modifier.weight(1f))
                     ArrSwitch(draft.insecure) { draft = draft.copy(insecure = it) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PrimaryButton(if (testing) "Verifica…" else "Testa e salva", {
+                    PrimaryButton(if (testing) "Checking…" else "Test and save", {
                         testing = true
                         scope.launch {
                             val r = vm.services.check(t, draft)
                             result = r
                             testing = false
-                            if (r.ok && draft != saved) { vm.update { it.with(draft) }; toast("${t.label} connesso e salvato") }
+                            if (r.ok && draft != saved) { vm.update { it.with(draft) }; toast("${t.label} connected and saved") }
                         }
                     }, Modifier.height(44.dp), enabled = !testing && draft.configured)
-                    PrimaryButton("Salva", {
+                    PrimaryButton("Save", {
                         vm.update { it.with(draft) }
-                        toast("${t.label} salvato")
+                        toast("${t.label} saved")
                     }, Modifier.height(44.dp), enabled = dirty, color = C.Ok, fg = Color(0xFF06140D))
-                    if (saved.configured) IconBtn(Icons.Rounded.Delete, "Rimuovi", {
-                        vm.update { it.with(ServiceConfig(t)) }; result = null; toast("${t.label} rimosso")
+                    if (saved.configured) IconBtn(Icons.Rounded.Delete, "Remove", {
+                        vm.update { it.with(ServiceConfig(t)) }; result = null; toast("${t.label} removed")
                     }, bg = C.Surface2, tint = C.Err, shapeRadius = 12.dp)
                 }
                 result?.let { r ->
                     Text(
-                        if (r.ok) "Connesso · ${r.version} · ${r.pingMs} ms" else (r.error ?: "Errore"),
+                        if (r.ok) "Connected · ${r.version} · ${r.pingMs} ms" else (r.error ?: "Error"),
                         color = if (r.ok) C.Ok else C.Err, fontSize = 12.sp, style = T.bodyStrong,
                     )
                 }
@@ -299,46 +299,46 @@ private fun TvCard(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     val toast = LocalToast.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text("TV del salotto", style = T.h3)
+        Text("Living room TV", style = T.h3)
         Panel(Modifier.fillMaxWidth(), gap = 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(C.InfoBg), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Tv, null, tint = C.Accent, modifier = Modifier.size(20.dp))
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("LG webOS · \"Guarda in salotto\"", style = T.bodyStrong)
+                    Text("LG webOS · \"Watch on TV\"", style = T.bodyStrong)
                     Text(
-                        when { !s.tvConfigured -> "Non configurata"; s.tvKey.isBlank() -> "${s.tvHost} · da associare"; else -> "${s.tvHost} · associata" },
+                        when { !s.tvConfigured -> "Not set up"; s.tvKey.isBlank() -> "${s.tvHost} · not paired yet"; else -> "${s.tvHost} · paired" },
                         style = T.small,
                     )
                 }
                 Dot(when { s.tvKey.isNotBlank() -> C.Ok; s.tvConfigured -> C.Warn; else -> C.Border2 }, 9.dp)
             }
-            Field("IP della TV", host, { host = it.trim() }, keyboard = KeyboardType.Uri)
-            Field("Indirizzo MAC (per accenderla)", mac, { mac = it.trim() }, keyboard = KeyboardType.Uri)
-            Text("App da aprire", style = T.small)
+            Field("TV IP address", host, { host = it.trim() }, keyboard = KeyboardType.Uri)
+            Field("MAC address (to turn it on)", mac, { mac = it.trim() }, keyboard = KeyboardType.Uri)
+            Text("App to open", style = T.small)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("auto" to "Automatica", "plex" to "Plex", "jellyfin" to "Jellyfin").forEach { (k, l) ->
+                listOf("auto" to "Automatic", "plex" to "Plex", "jellyfin" to "Jellyfin").forEach { (k, l) ->
                     Chip(l, s.tvApp == k) { vm.update { it.copy(tvApp = k) } }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryButton(busy ?: if (s.tvKey.isBlank()) "Salva e associa" else "Salva e prova", {
+                PrimaryButton(busy ?: if (s.tvKey.isBlank()) "Save and pair" else "Save and test", {
                     vm.update { it.copy(tvHost = host, tvMac = mac, tvKey = if (host != s.tvHost) "" else it.tvKey) }
                     val key = if (host != s.tvHost) null else s.tvKey.ifBlank { null }
-                    busy = if (key == null) "Accetta sulla TV…" else "Collego…"
+                    busy = if (key == null) "Accept on the TV…" else "Connecting…"
                     scope.launch {
                         runCatching {
-                            LgTv.session(host, key, { k -> vm.update { it.copy(tvKey = k) } }) { toast("Arr Control collegato") }
-                        }.onSuccess { toast("TV associata") }.onFailure { toast(friendlyError(it)) }
+                            LgTv.session(host, key, { k -> vm.update { it.copy(tvKey = k) } }) { toast("Arr Control connected") }
+                        }.onSuccess { toast("TV paired") }.onFailure { toast(friendlyError(it)) }
                         busy = null
                     }
                 }, Modifier.weight(1f).height(44.dp), enabled = busy == null && host.isNotBlank())
-                if (s.tvConfigured) IconBtn(Icons.Rounded.Delete, "Rimuovi", {
-                    vm.update { it.copy(tvHost = "", tvMac = "", tvKey = "") }; toast("TV rimossa")
+                if (s.tvConfigured) IconBtn(Icons.Rounded.Delete, "Remove", {
+                    vm.update { it.copy(tvHost = "", tvMac = "", tvKey = "") }; toast("TV removed")
                 }, bg = C.Surface2, tint = C.Err, shapeRadius = 12.dp)
             }
-            Text("La prima volta sulla TV compare una richiesta da accettare. Per accenderla dal telefono abilita sulla TV: Impostazioni › Generali › Dispositivi › \"Accendi tramite Wi-Fi\".", style = T.tiny.copy(color = C.Dim))
+            Text("The first time, a prompt appears on the TV that you need to accept. To turn the TV on from your phone, enable on the TV: Settings › General › Devices › \"Turn On via Wi-Fi\".", style = T.tiny.copy(color = C.Dim))
         }
     }
 }

@@ -7,10 +7,14 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object Fmt {
-    private val it = Locale.ITALIAN
-    private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", it)
-    private val dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", it)
-    private val dateTimeFmt = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", it)
+    private val it = Locale.ENGLISH
+
+    /** Language and country for movie/series metadata (titles, plots, streaming providers): follow the device. */
+    val contentLang: String get() = Locale.getDefault().language.ifBlank { "en" }
+    val region: String get() = Locale.getDefault().country.ifBlank { "US" }
+    private val dayFmt = DateTimeFormatter.ofPattern("EEE, MMM d", it)
+    private val dateFmt = DateTimeFormatter.ofPattern("MMM d, yyyy", it)
+    private val dateTimeFmt = DateTimeFormatter.ofPattern("MMM d, yyyy · HH:mm", it)
 
     fun bytes(b: Long?): String {
         if (b == null || b <= 0) return "—"
@@ -32,7 +36,7 @@ object Fmt {
         sec < 60 -> "$sec s"
         sec < 3600 -> "${sec / 60} min"
         sec < 86400 -> "${sec / 3600} h ${(sec % 3600) / 60} min"
-        else -> "${sec / 86400} g"
+        else -> "${sec / 86400} d"
     }
 
     fun parse(iso: String?): Instant? = iso?.let { runCatching { Instant.parse(it) }.getOrNull()
@@ -46,12 +50,12 @@ object Fmt {
         val t = parse(iso) ?: return "—"
         val d = Duration.between(t, Instant.now())
         return when {
-            d.isNegative -> "tra poco"
-            d.toMinutes() < 1 -> "adesso"
-            d.toMinutes() < 60 -> "${d.toMinutes()} min fa"
-            d.toHours() < 24 -> "${d.toHours()} ${if (d.toHours() == 1L) "ora" else "ore"} fa"
-            d.toDays() < 2 -> "ieri"
-            d.toDays() < 30 -> "${d.toDays()} giorni fa"
+            d.isNegative -> "soon"
+            d.toMinutes() < 1 -> "just now"
+            d.toMinutes() < 60 -> "${d.toMinutes()} min ago"
+            d.toHours() < 24 -> "${d.toHours()} ${if (d.toHours() == 1L) "hour" else "hours"} ago"
+            d.toDays() < 2 -> "yesterday"
+            d.toDays() < 30 -> "${d.toDays()} days ago"
             else -> date(iso)
         }
     }
@@ -60,7 +64,7 @@ object Fmt {
         h == null -> "—"
         h < 1 -> "${(h * 60).toInt()} min"
         h < 48 -> "${h.toInt()} h"
-        else -> "${(h / 24).toInt()} g"
+        else -> "${(h / 24).toInt()} d"
     }
 
     fun runtime(min: Int): String = if (min <= 0) "—" else "${min / 60}h ${"%02d".format(min % 60)}m"

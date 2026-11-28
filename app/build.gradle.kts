@@ -20,8 +20,8 @@ android {
         applicationId = "com.arrcontrol.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.5.1"
+        versionCode = 8
+        versionName = "1.6"
     }
 
     signingConfigs {
@@ -38,7 +38,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // senza keystore/ (es. clone da GitHub) firma con la chiave di debug
+            // without keystore/ (e.g. a fresh clone from GitHub) sign with the debug key
             signingConfig = signingConfigs.getByName(if (rootProject.file("keystore/arrcontrol.jks").exists()) "release" else "debug")
         }
     }

@@ -159,7 +159,7 @@ fun Hero(url: String?, title: String, height: Dp, onBack: () -> Unit, content: @
         Poster(url, "", Modifier.fillMaxSize(), radius = 0.dp)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x6607080B), 0.45f to Color(0x2207080B), 1f to C.Bg)))
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Indietro", onBack, bg = Color(0x88000000))
+            IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack, bg = Color(0x88000000))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
         }
     }
@@ -224,7 +224,7 @@ fun ScreenTitle(title: String, sub: String? = null, subColor: Color = C.Muted, t
 @Composable
 fun BackHeader(title: String, sub: String?, onBack: () -> Unit, subColor: Color = C.Muted, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Indietro", onBack)
+        IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
         Column(Modifier.weight(1f)) {
             if (sub != null) Text(sub, color = subColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(title, style = T.h2.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -250,7 +250,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, 
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (value.isNotEmpty()) Icon(Icons.Rounded.Close, "Cancella", tint = C.Muted, modifier = Modifier.size(18.dp).clickable { onChange("") })
+        if (value.isNotEmpty()) Icon(Icons.Rounded.Close, "Clear", tint = C.Muted, modifier = Modifier.size(18.dp).clickable { onChange("") })
     }
 }
 
@@ -258,24 +258,24 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, 
 fun ErrorBox(msg: String, onRetry: (() -> Unit)? = null) {
     Panel(Modifier.fillMaxWidth(), gap = 8.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Dot(C.Err); Text("Errore di connessione", style = T.bodyStrong)
+            Dot(C.Err); Text("Connection error", style = T.bodyStrong)
         }
         Text(msg, style = T.small)
-        if (onRetry != null) SecondaryButton("Riprova", onRetry, height = 40.dp)
+        if (onRetry != null) SecondaryButton("Retry", onRetry, height = 40.dp)
     }
 }
 
 @Composable
 fun NotConfigured(type: ServiceType, onSettings: () -> Unit) {
     Panel(Modifier.fillMaxWidth(), gap = 12.dp) {
-        Text("${type.label} non configurato", style = T.h3)
-        Text("Inserisci URL e credenziali di ${type.label} nelle impostazioni per vedere questa sezione.", style = T.small)
-        PrimaryButton("Apri impostazioni", onSettings, icon = Icons.Rounded.Settings)
+        Text("${type.label} not set up", style = T.h3)
+        Text("Enter the ${type.label} URL and credentials in Settings to see this section.", style = T.small)
+        PrimaryButton("Open Settings", onSettings, icon = Icons.Rounded.Settings)
     }
 }
 
 @Composable
-fun LoadingBox(text: String = "Caricamento…") {
+fun LoadingBox(text: String = "Loading…") {
     Row(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(20.dp), color = C.Accent, strokeWidth = 2.dp)
         Spacer(Modifier.width(12.dp))

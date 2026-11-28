@@ -37,22 +37,22 @@ private val QbBlue = Color(0xFF4E9BFF)
 private data class TState(val label: String, val color: Color)
 
 private fun tState(t: Torrent): TState = when {
-    t.errored -> TState("Errore", C.Err)
-    t.paused && t.progress >= 1f -> TState("Completato", C.Ok)
-    t.paused -> TState("In pausa", C.Warn)
-    t.state == "stalledDL" -> TState("In stallo", C.Warn)
-    t.state == "metaDL" || t.state == "forcedMetaDL" -> TState("Metadati…", C.Info)
-    t.state == "queuedDL" -> TState("In coda", C.Muted)
-    t.state.startsWith("checking") -> TState("Verifica…", C.Muted)
+    t.errored -> TState("Error", C.Err)
+    t.paused && t.progress >= 1f -> TState("Completed", C.Ok)
+    t.paused -> TState("Paused", C.Warn)
+    t.state == "stalledDL" -> TState("Stalled", C.Warn)
+    t.state == "metaDL" || t.state == "forcedMetaDL" -> TState("Metadata…", C.Info)
+    t.state == "queuedDL" -> TState("Queued", C.Muted)
+    t.state.startsWith("checking") -> TState("Checking…", C.Muted)
     t.seeding -> TState("Seeding", C.Ok)
-    t.downloading -> TState("Download", C.Info)
+    t.downloading -> TState("Downloading", C.Info)
     else -> TState(t.state, C.Muted)
 }
 
 // ======================================================================= qBittorrent
 @Composable
 fun DownloadsScreen(vm: AppViewModel, nav: NavController) {
-    val api = vm.services.qbit ?: return NotConfiguredScreen("Download", ServiceType.QBIT, nav)
+    val api = vm.services.qbit ?: return NotConfiguredScreen("Downloads", ServiceType.QBIT, nav)
     val data = rememberLoader(api, vm.refreshMs, intervalMs = vm.refreshMs) { api.mainData() }
     val version = rememberLoader(api) { api.version() }
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -77,38 +77,38 @@ fun DownloadsScreen(vm: AppViewModel, nav: NavController) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(Modifier.statusBarsPadding().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                ScreenTitle("Download", "qBittorrent ${version.data ?: ""}", QbBlue) {
-                    if (all.isNotEmpty()) SecondaryButton(if (anyRunning) "Pausa tutti" else "Riprendi tutti", {
-                        act({ if (anyRunning) api.pause("all") else api.resume("all") }, if (anyRunning) "Tutti in pausa" else "Tutti ripresi") { data.refresh() }
+                ScreenTitle("Downloads", "qBittorrent ${version.data ?: ""}", QbBlue) {
+                    if (all.isNotEmpty()) SecondaryButton(if (anyRunning) "Pause all" else "Resume all", {
+                        act({ if (anyRunning) api.pause("all") else api.resume("all") }, if (anyRunning) "All paused" else "All resumed") { data.refresh() }
                     }, height = 44.dp)
                 }
                 if (d != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatTile("↓ Download", Fmt.speed(d.dl), Modifier.weight(1f), C.Accent)
                         StatTile("↑ Upload", Fmt.speed(d.up), Modifier.weight(1f))
-                        StatTile("Ratio globale", d.ratio?.let { "%.2f".format(it) } ?: "—", Modifier.weight(1f))
+                        StatTile("Global ratio", d.ratio?.let { "%.2f".format(it) } ?: "—", Modifier.weight(1f))
                     }
                     Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Speed, null, tint = C.Muted, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Limiti di velocità alternativi", style = T.body.copy(fontSize = 13.sp))
-                                Text("Spazio libero: ${Fmt.bytes(d.freeSpace)}", style = T.tiny)
+                                Text("Alternative speed limits", style = T.body.copy(fontSize = 13.sp))
+                                Text("Free space: ${Fmt.bytes(d.freeSpace)}", style = T.tiny)
                             }
-                            ArrSwitch(d.altSpeed) { act({ api.toggleAltSpeed() }, if (it) "Limiti alternativi attivi" else "Limiti alternativi disattivati") { data.refresh() } }
+                            ArrSwitch(d.altSpeed) { act({ api.toggleAltSpeed() }, if (it) "Alternative limits on" else "Alternative limits off") { data.refresh() } }
                         }
                     }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("all" to "Tutti", "active" to "Attivi", "seed" to "Seeding", "paused" to "In pausa", "done" to "Completati").forEach { (k, l) ->
+                    listOf("all" to "All", "active" to "Active", "seed" to "Seeding", "paused" to "Paused", "done" to "Completed").forEach { (k, l) ->
                         Chip("$l · ${all.count { matches(it, k) }}", filter == k) { filter = k }
                     }
                 }
                 if (d == null) data.error?.let { ErrorBox(it) { data.refresh() } } ?: LoadingBox()
                 else if (data.error != null) Text("⚠ ${data.error}", style = T.tiny.copy(color = C.Warn))
-                if (d != null && list.isEmpty()) Text("Nessun torrent", style = T.small, modifier = Modifier.padding(vertical = 16.dp))
-                if (list.isNotEmpty()) Text("Tieni premuto un torrent per eliminarlo", style = T.tiny.copy(color = C.Dim))
+                if (d != null && list.isEmpty()) Text("No torrents", style = T.small, modifier = Modifier.padding(vertical = 16.dp))
+                if (list.isNotEmpty()) Text("Long-press a torrent to delete it", style = T.tiny.copy(color = C.Dim))
             }
         }
         items(list, key = { it.hash }) { t ->
@@ -129,8 +129,8 @@ fun DownloadsScreen(vm: AppViewModel, nav: NavController) {
                         }
                     }
                     IconBtn(
-                        if (t.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (t.paused) "Riprendi" else "Pausa",
-                        { act({ if (t.paused) api.resume(t.hash) else api.pause(t.hash) }, if (t.paused) "Ripreso" else "In pausa") { data.refresh() } },
+                        if (t.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (t.paused) "Resume" else "Pause",
+                        { act({ if (t.paused) api.resume(t.hash) else api.pause(t.hash) }, if (t.paused) "Resumed" else "Paused") { data.refresh() } },
                         bg = C.Surface2, shapeRadius = 12.dp,
                     )
                 }
@@ -151,22 +151,22 @@ fun DownloadsScreen(vm: AppViewModel, nav: NavController) {
         AlertDialog(
             onDismissRequest = { toDelete = null },
             containerColor = C.Surface,
-            title = { Text("Eliminare il torrent?", style = T.h2) },
+            title = { Text("Delete torrent?", style = T.h2) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(del.name, style = T.small, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(files, { files = it }, colors = CheckboxDefaults.colors(checkedColor = C.Err))
-                        Text("Elimina anche i file dal disco", style = T.body)
+                        Text("Also delete files from disk", style = T.body)
                     }
                 }
             },
             confirmButton = {
-                TextButton({ act({ api.delete(del.hash, files) }, "Torrent eliminato") { data.refresh() }; toDelete = null }) {
-                    Text("Elimina", color = C.Err, fontWeight = FontWeight.Bold)
+                TextButton({ act({ api.delete(del.hash, files) }, "Torrent deleted") { data.refresh() }; toDelete = null }) {
+                    Text("Delete", color = C.Err, fontWeight = FontWeight.Bold)
                 }
             },
-            dismissButton = { TextButton({ toDelete = null }) { Text("Annulla", color = C.Text) } },
+            dismissButton = { TextButton({ toDelete = null }) { Text("Cancel", color = C.Text) } },
         )
     }
 }
@@ -191,18 +191,18 @@ fun IndexersScreen(vm: AppViewModel, nav: NavController) {
                 BackHeader("Indexer", "Prowlarr ${version.data?.let { "v$it" } ?: ""}", { nav.popBackStack() }, Color(0xFFFF9A52))
                 val s = stats.data
                 if (s != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatTile("Query totali", "%,d".format(s.queries).replace(',', '.'), Modifier.weight(1f))
-                    StatTile("Grab totali", "%,d".format(s.grabs).replace(',', '.'), Modifier.weight(1f))
-                    StatTile("Fallimenti", "${s.failures}", Modifier.weight(1f), if (s.failures > 0) C.Warn else C.Text)
+                    StatTile("Total queries", "%,d".format(java.util.Locale.ENGLISH, s.queries), Modifier.weight(1f))
+                    StatTile("Total grabs", "%,d".format(java.util.Locale.ENGLISH, s.grabs), Modifier.weight(1f))
+                    StatTile("Failures", "${s.failures}", Modifier.weight(1f), if (s.failures > 0) C.Warn else C.Text)
                 }
                 if (s == null) stats.error?.let { ErrorBox(it) { stats.refresh() } } ?: LoadingBox()
                 if (s != null) Panel(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
                     s.indexers.forEach { i ->
                         val (c, l) = when {
-                            !i.enabled -> C.Dim to "Disabilitato"
-                            i.failing -> C.Err to "In errore"
-                            (i.avgMs ?: 0) > 1500 -> C.Warn to "Lento"
-                            else -> C.Ok to "Attivo"
+                            !i.enabled -> C.Dim to "Disabled"
+                            i.failing -> C.Err to "Failing"
+                            (i.avgMs ?: 0) > 1500 -> C.Warn to "Slow"
+                            else -> C.Ok to "Active"
                         }
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Dot(c, 10.dp)
@@ -215,17 +215,17 @@ fun IndexersScreen(vm: AppViewModel, nav: NavController) {
                         HorizontalDivider(color = C.Divider)
                     }
                 }
-                PrimaryButton(if (testing) "Test in corso…" else "Testa tutti gli indexer", {
+                PrimaryButton(if (testing) "Testing…" else "Test all indexers", {
                     testing = true
                     scope.launch {
-                        runCatching { api.testAll() }.onSuccess { n -> toast(if (n == 0) "Tutti gli indexer funzionano" else "$n indexer con problemi") }
+                        runCatching { api.testAll() }.onSuccess { n -> toast(if (n == 0) "All indexers are working" else "$n indexer${if (n == 1) "" else "s"} with problems") }
                             .onFailure { toast(friendlyError(it)) }
                         testing = false; stats.refresh()
                     }
                 }, Modifier.fillMaxWidth(), enabled = !testing)
-                Text("Ricerca libera su tutti gli indexer", style = T.h3)
-                SearchField(term, { term = it }, "Titolo, release, …", onSearch = { query = term.trim() })
-                if (query.isNotBlank() && results.data == null) results.error?.let { ErrorBox(it) { results.refresh() } } ?: LoadingBox("Ricerca in corso…")
+                Text("Free search across all indexers", style = T.h3)
+                SearchField(term, { term = it }, "Title, release, …", onSearch = { query = term.trim() })
+                if (query.isNotBlank() && results.data == null) results.error?.let { ErrorBox(it) { results.refresh() } } ?: LoadingBox("Searching…")
             }
         }
         items(results.data.orEmpty(), key = { it.guid + it.indexerId }) { r ->
@@ -239,10 +239,10 @@ fun IndexersScreen(vm: AppViewModel, nav: NavController) {
                             if (r.categories.isNotBlank()) Text(r.categories, style = T.tiny, maxLines = 1)
                         }
                     }
-                    if (r.guid in grabbed) Icon(Icons.Rounded.CheckCircle, "Inviato", tint = C.Ok, modifier = Modifier.size(28.dp))
-                    else IconBtn(Icons.Rounded.Download, "Scarica", {
+                    if (r.guid in grabbed) Icon(Icons.Rounded.CheckCircle, "Sent", tint = C.Ok, modifier = Modifier.size(28.dp))
+                    else IconBtn(Icons.Rounded.Download, "Download", {
                         scope.launch {
-                            runCatching { api.grab(r) }.onSuccess { grabbed.add(r.guid); toast("Inviato al client di download") }.onFailure { toast(friendlyError(it)) }
+                            runCatching { api.grab(r) }.onSuccess { grabbed.add(r.guid); toast("Sent to the download client") }.onFailure { toast(friendlyError(it)) }
                         }
                     }, bg = C.Accent, tint = C.OnAccent, shapeRadius = 12.dp)
                 }

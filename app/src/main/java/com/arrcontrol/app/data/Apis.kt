@@ -80,7 +80,7 @@ class RadarrApi(cfg: ServiceConfig) : KeyedApi(cfg, "/api/v3") {
         get("/calendar?start=$start&end=$end").a().map {
             val m = it.o()
             val date = m.s("digitalRelease") ?: m.s("physicalRelease") ?: m.s("inCinemas")
-            CalendarItem(m.s("title").orEmpty(), "Film", date, images(m, "poster", cfg.base), true)
+            CalendarItem(m.s("title").orEmpty(), "Movie", date, images(m, "poster", cfg.base), true)
         }
     suspend fun history(movieId: Int): List<HistoryItem> = get("/history/movie?movieId=$movieId").a().map {
         val h = it.o()
@@ -312,7 +312,7 @@ class SeerrApi(cfg: ServiceConfig) : KeyedApi(cfg, "/api/v1") {
         val key = "$path#$page"
         pageCache[key]?.let { return it }
         val sep = if ('?' in path) '&' else '?'
-        val o = get("$path${sep}page=$page&language=it").o()
+        val o = get("$path${sep}page=$page&language=${Fmt.contentLang}").o()
         val res = DiscoverPage(
             o.arr("results").mapNotNull { it.o()?.let { m -> parseItem(m, tv) } }.distinctBy { "${it.tv}/${it.tmdbId}" },
             o.i("totalPages") ?: 1,
@@ -323,14 +323,14 @@ class SeerrApi(cfg: ServiceConfig) : KeyedApi(cfg, "/api/v1") {
 
     /** TMDB provider id → logo url (Italy). */
     suspend fun providerLogos(): Map<Int, String> = logoCache ?: coroutineScope {
-        listOf("movies", "tv").map { t -> async { runCatching { get("/watchproviders/$t?watchRegion=IT").a() }.getOrDefault(emptyList()) } }
+        listOf("movies", "tv").map { t -> async { runCatching { get("/watchproviders/$t?watchRegion=${Fmt.region}").a() }.getOrDefault(emptyList()) } }
             .flatMap { it.await() }.mapNotNull { it.o() }
             .mapNotNull { p -> val id = p.i("id"); val logo = tmdbImg(p.s("logoPath"), "w154"); if (id != null && logo != null) id to logo else null }
             .toMap().also { if (it.isNotEmpty()) logoCache = it }
     }
 
     private val genreCache = HashMap<Boolean, List<Genre>>()
-    suspend fun genres(tv: Boolean): List<Genre> = genreCache[tv] ?: get("/discover/genreslider/${if (tv) "tv" else "movie"}?language=it").a()
+    suspend fun genres(tv: Boolean): List<Genre> = genreCache[tv] ?: get("/discover/genreslider/${if (tv) "tv" else "movie"}?language=${Fmt.contentLang}").a()
         .mapNotNull { it.o() }
         .map { g -> Genre(g.i("id") ?: 0, g.s("name").orEmpty(), g.arr("backdrops").firstOrNull()?.let { b -> tmdbImg((b as? JsonPrimitive)?.contentOrNull, "w780") }) }
         .filter { it.id > 0 }.also { genreCache[tv] = it }
@@ -340,7 +340,7 @@ class SeerrApi(cfg: ServiceConfig) : KeyedApi(cfg, "/api/v1") {
 
     suspend fun details(tv: Boolean, id: Int): SeerrDetail {
         val kind = if (tv) "tv" else "movie"
-        val m = get("/$kind/$id?language=it").o() ?: throw ApiException("Titolo non trovato")
+        val m = get("/$kind/$id?language=${Fmt.contentLang}").o() ?: throw ApiException("Title not found")
         // no Italian synopsis on TMDB → fall back to the default language
         val overview = m.s("overview")?.takeIf { it.isNotBlank() }
             ?: runCatching { get("/$kind/$id").o().s("overview") }.getOrNull().orEmpty()
@@ -348,7 +348,7 @@ class SeerrApi(cfg: ServiceConfig) : KeyedApi(cfg, "/api/v1") {
         val videos = m.arr("relatedVideos").mapNotNull { it.o() }.filter { it.s("site") == "YouTube" }
         val trailer = (videos.firstOrNull { it.s("type") == "Trailer" } ?: videos.firstOrNull { it.s("type") == "Teaser" })
             ?.let { it.s("url") ?: it.s("key")?.let { k -> "https://www.youtube.com/watch?v=$k" } }
-        val itProv = m.arr("watchProviders").mapNotNull { it.o() }.firstOrNull { it.s("iso_3166_1") == "IT" }
+        val itProv = m.arr("watchProviders").mapNotNull { it.o() }.firstOrNull { it.s("iso_3166_1") == Fmt.region }
         val info = m.obj("mediaInfo")
         // season status: from media seasons, or pending requests
         val seasonStatus = HashMap<Int, Int>()
@@ -371,23 +371,23 @@ class SeerrApi(cfg: ServiceConfig) : KeyedApi(cfg, "/api/v1") {
             cast = m.obj("credits").arr("cast").mapNotNull { it.o() }.take(20).map { castMember(it, it.s("character")) },
             trailer = trailer,
             providers = itProv.arr("flatrate").mapNotNull { it.o() }.map { p -> WatchProvider(p.i("id") ?: 0, p.s("name").orEmpty(), tmdbImg(p.s("logoPath"), "w154")) },
-            directors = (if (tv) m.arr("createdBy").mapNotNull { it.o() }.map { castMember(it, "Ideatore") }
-                else m.obj("credits").arr("crew").mapNotNull { it.o() }.filter { it.s("job") == "Director" }.map { castMember(it, "Regia") })
+            directors = (if (tv) m.arr("createdBy").mapNotNull { it.o() }.map { castMember(it, "Creator") }
+                else m.obj("credits").arr("crew").mapNotNull { it.o() }.filter { it.s("job") == "Director" }.map { castMember(it, "Director") })
                 .distinctBy { it.id }.take(3),
             collection = coll?.i("id")?.let { cid ->
                 CollectionRef(cid, coll.s("name").orEmpty(), tmdbImg(coll.s("posterPath"), "w342"), tmdbImg(coll.s("backdropPath"), "w780"))
             },
             seasonList = m.arr("seasons").mapNotNull { it.o() }.mapNotNull { s ->
                 val n = s.i("seasonNumber") ?: return@mapNotNull null
-                if (n == 0) null else SeasonEntry(n, s.s("name") ?: "Stagione $n", s.i("episodeCount") ?: 0, s.s("airDate")?.take(4), seasonStatus[n])
+                if (n == 0) null else SeasonEntry(n, s.s("name") ?: "Season $n", s.i("episodeCount") ?: 0, s.s("airDate")?.take(4), seasonStatus[n])
             }.sortedBy { it.number },
             mediaUrl = info.s("mediaUrl")?.takeIf { it.startsWith("http") } ?: info.s("mediaUrl4k")?.takeIf { it.startsWith("http") },
         )
     }
 
     suspend fun person(id: Int): PersonDetail = coroutineScope {
-        val pa = async { get("/person/$id?language=it").o() }
-        val ca = async { runCatching { get("/person/$id/combined_credits?language=it").o() }.getOrNull() }
+        val pa = async { get("/person/$id?language=${Fmt.contentLang}").o() }
+        val ca = async { runCatching { get("/person/$id/combined_credits?language=${Fmt.contentLang}").o() }.getOrNull() }
         val p = pa.await()
         val credits = ca.await()
         val bio = p.s("biography")?.takeIf { it.isNotBlank() }
@@ -403,7 +403,7 @@ class SeerrApi(cfg: ServiceConfig) : KeyedApi(cfg, "/api/v1") {
     }
 
     suspend fun collection(id: Int): CollectionDetail {
-        val c = get("/collection/$id?language=it").o() ?: throw ApiException("Saga non trovata")
+        val c = get("/collection/$id?language=${Fmt.contentLang}").o() ?: throw ApiException("Collection not found")
         return CollectionDetail(
             id = id, name = c.s("name").orEmpty(), overview = c.s("overview").orEmpty(),
             poster = tmdbImg(c.s("posterPath"), "w342"), backdrop = tmdbImg(c.s("backdropPath"), "w780"),
@@ -415,7 +415,7 @@ class SeerrApi(cfg: ServiceConfig) : KeyedApi(cfg, "/api/v1") {
     suspend fun searchAll(term: String): SearchAll = coroutineScope {
         val q = enc(term).replace("+", "%20")
         val pages = (1..2).map { p ->
-            async { runCatching { get("/search?query=$q&page=$p&language=it").o().arr("results") }.getOrElse { if (p == 1) throw it else emptyList() } }
+            async { runCatching { get("/search?query=$q&page=$p&language=${Fmt.contentLang}").o().arr("results") }.getOrElse { if (p == 1) throw it else emptyList() } }
         }.flatMap { it.await() }.mapNotNull { it.o() }
         SearchAll(
             items = pages.mapNotNull { parseItem(it, null) }.distinctBy { "${it.tv}/${it.tmdbId}" },

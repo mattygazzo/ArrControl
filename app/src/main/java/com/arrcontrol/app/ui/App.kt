@@ -85,10 +85,10 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Rounded.Home, setOf("home", "settings", "indexers", "tonight", "stats")),
-    Tab(Routes.DISCOVER, "Scopri", Icons.Rounded.Explore, setOf("discover", "dlist/{key}", "ditem/{type}/{id}?from={from}", "dperson/{id}", "dcoll/{id}", "dsearch?q={q}", Routes.SHARE_PATTERN)),
-    Tab(Routes.MOVIES, "Film", Icons.Rounded.Movie, setOf("movies", "movie/{id}", "add/{kind}?term={term}")),
-    Tab(Routes.SERIES, "Serie", Icons.Rounded.Tv, setOf("series", "show/{id}")),
-    Tab(Routes.DOWNLOADS, "Download", Icons.Rounded.Download, setOf("downloads")),
+    Tab(Routes.DISCOVER, "Discover", Icons.Rounded.Explore, setOf("discover", "dlist/{key}", "ditem/{type}/{id}?from={from}", "dperson/{id}", "dcoll/{id}", "dsearch?q={q}", Routes.SHARE_PATTERN)),
+    Tab(Routes.MOVIES, "Movies", Icons.Rounded.Movie, setOf("movies", "movie/{id}", "add/{kind}?term={term}")),
+    Tab(Routes.SERIES, "Series", Icons.Rounded.Tv, setOf("series", "show/{id}")),
+    Tab(Routes.DOWNLOADS, "Downloads", Icons.Rounded.Download, setOf("downloads")),
 )
 
 @Composable
@@ -120,8 +120,8 @@ fun ArrApp(vm: AppViewModel) {
             CompositionLocalProvider(LocalSharedScope provides this) {
             NavHost(
                 nav, startDestination = Routes.HOME, modifier = Modifier.padding(pad).fillMaxSize().background(C.Bg),
-                // niente animazione passando da una sezione all'altra della barra in basso;
-                // la dissolvenza resta solo per le schede di dettaglio (serve alla transizione poster→scheda)
+                // no animation when switching between bottom-bar sections;
+                // the fade is kept only for detail screens (needed by the poster → detail transition)
                 enterTransition = { if (isTabSwitch(initialState.destination.route, targetState.destination.route)) EnterTransition.None else fadeIn(tween(700)) },
                 exitTransition = { if (isTabSwitch(initialState.destination.route, targetState.destination.route)) ExitTransition.None else fadeOut(tween(700)) },
                 popEnterTransition = { if (isTabSwitch(initialState.destination.route, targetState.destination.route)) EnterTransition.None else fadeIn(tween(700)) },

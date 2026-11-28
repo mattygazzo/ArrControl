@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_desc">Velocità di download e prossime uscite</string>
-    <string name="sc_search">Cerca</string>
-    <string name="sc_search_long">Cerca film, serie e persone</string>
-    <string name="sc_discover">Scopri</string>
-    <string name="sc_downloads">Download</string>
-    <string name="sc_tonight">Stasera?</string>
-    <string name="sc_tonight_long">Stasera cosa guardo?</string>
-    <string name="share_label">Cerca in Arr Control</string>
+    <string name="widget_desc">Download speed and upcoming releases</string>
+    <string name="sc_search">Search</string>
+    <string name="sc_search_long">Search movies, series and people</string>
+    <string name="sc_discover">Discover</string>
+    <string name="sc_downloads">Downloads</string>
+    <string name="sc_tonight">Tonight?</string>
+    <string name="sc_tonight_long">What to watch tonight?</string>
+    <string name="share_label">Search in Arr Control</string>
 </resources>

@@ -62,7 +62,7 @@ class DownloadMonitor : Service() {
         super.onCreate()
         qbit = Services(ConfigStore(this).current).qbit
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel(CHANNEL, "Download in corso", NotificationManager.IMPORTANCE_LOW))
+            .createNotificationChannel(NotificationChannel(CHANNEL, "Downloading", NotificationManager.IMPORTANCE_LOW))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -118,10 +118,10 @@ class DownloadMonitor : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openAppIntent(this, Routes.DOWNLOADS, 7))
         when {
-            d == null -> b.setContentTitle("Download in corso").setContentText("Collegamento a qBittorrent…").setProgress(0, 0, true)
-            pausedByUser && active.isEmpty() -> b.setContentTitle("Download in pausa")
-                .setContentText("${d.torrents.count { it.paused && it.progress < 1f }} torrent fermi")
-                .addAction(0, "Riprendi tutto", action(ACTION_RESUME))
+            d == null -> b.setContentTitle("Downloading").setContentText("Connecting to qBittorrent…").setProgress(0, 0, true)
+            pausedByUser && active.isEmpty() -> b.setContentTitle("Downloads paused")
+                .setContentText("${d.torrents.count { it.paused && it.progress < 1f }} torrents stopped")
+                .addAction(0, "Resume all", action(ACTION_RESUME))
             else -> {
                 val style = NotificationCompat.InboxStyle()
                 active.sortedByDescending { it.dlSpeed }.take(5).forEach { style.addLine("${(it.progress * 100).toInt()}% · ${it.name}") }
@@ -130,11 +130,11 @@ class DownloadMonitor : Service() {
                     .setContentText(active.maxByOrNull { it.dlSpeed }?.let { "${(it.progress * 100).toInt()}% · ${it.name}" } ?: "")
                     .setSubText("$pct%" + (eta?.let { " · ${Fmt.eta(it)}" } ?: ""))
                     .setProgress(100, pct, false)
-                    .setStyle(style.setSummaryText("↑ ${Fmt.speed(d.up)}" + if (d.altSpeed) " · velocità limitata" else ""))
-                    .addAction(0, "Pausa tutto", action(ACTION_PAUSE))
+                    .setStyle(style.setSummaryText("↑ ${Fmt.speed(d.up)}" + if (d.altSpeed) " · speed limited" else ""))
+                    .addAction(0, "Pause all", action(ACTION_PAUSE))
             }
         }
-        return b.addAction(0, "Nascondi", action(ACTION_STOP)).build()
+        return b.addAction(0, "Hide", action(ACTION_STOP)).build()
     }
 
     /**
@@ -157,14 +157,14 @@ class DownloadMonitor : Service() {
             .setOngoing(true).setOnlyAlertOnce(true)
             .setCategory(android.app.Notification.CATEGORY_PROGRESS)
             .setContentTitle(if (active.size == 1) "${top?.name ?: "Download"}" else "${active.size} download · $pct%")
-            .setContentText("↓ ${Fmt.speed(d.dl)}" + (eta?.let { " · mancano ${Fmt.eta(it)}" } ?: "") + if (d.altSpeed) " · limitata" else "")
+            .setContentText("↓ ${Fmt.speed(d.dl)}" + (eta?.let { " · ${Fmt.eta(it)} left" } ?: "") + if (d.altSpeed) " · limited" else "")
             .setSubText("$pct%")
             .setShortCriticalText("$pct%")
             .setStyle(style)
             .setContentIntent(openAppIntent(this, Routes.DOWNLOADS, 7))
             .setForegroundServiceBehavior(android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(android.app.Notification.Action.Builder(null, "Pausa tutto", action(ACTION_PAUSE)).build())
-            .addAction(android.app.Notification.Action.Builder(null, "Nascondi", action(ACTION_STOP)).build())
+            .addAction(android.app.Notification.Action.Builder(null, "Pause all", action(ACTION_PAUSE)).build())
+            .addAction(android.app.Notification.Action.Builder(null, "Hide", action(ACTION_STOP)).build())
         b.addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
         return b.build()
     }
@@ -198,10 +198,10 @@ class AltSpeedTile : TileService() {
         val t = qsTile ?: return@launch
         val q = qbit()
         val d = q?.let { runCatching { it.mainData() }.getOrNull() }
-        t.label = "Velocità limitata"
+        t.label = "Alt. speed"
         t.state = when { d == null -> Tile.STATE_UNAVAILABLE; d.altSpeed -> Tile.STATE_ACTIVE; else -> Tile.STATE_INACTIVE }
         if (Build.VERSION.SDK_INT >= 29) t.subtitle = when {
-            q == null -> "qBittorrent non configurato"
+            q == null -> "qBittorrent not set up"
             d == null -> "Offline"
             else -> "↓ ${Fmt.speed(d.dl)}"
         }
@@ -234,10 +234,10 @@ object Widgets {
         qb?.let { d ->
             val active = d.torrents.filter { it.downloading && !it.paused }
             e.putString("speed", "↓ ${Fmt.speed(d.dl)}")
-            e.putString("active", (if (active.isEmpty()) "Nessun download attivo" else "${active.size} download attiv${if (active.size == 1) "o" else "i"}") + " · ↑ ${Fmt.speed(d.up)}")
+            e.putString("active", (if (active.isEmpty()) "No active downloads" else "${active.size} active download${if (active.size == 1) "" else "s"}") + " · ↑ ${Fmt.speed(d.up)}")
         }
         upcoming?.let { u ->
-            e.putString("up", u.take(3).joinToString("\n") { "${Fmt.day(it.dateUtc)} · ${it.title}" + if (!it.isMovie) " ${it.sub}" else "" }.ifBlank { "Niente in uscita questa settimana" })
+            e.putString("up", u.take(3).joinToString("\n") { "${Fmt.day(it.dateUtc)} · ${it.title}" + if (!it.isMovie) " ${it.sub}" else "" }.ifBlank { "Nothing coming out this week" })
         }
         e.putString("time", LocalTime.now().format(timeFmt)).apply()
         render(ctx)
@@ -250,7 +250,7 @@ object Widgets {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val v = RemoteViews(ctx.packageName, R.layout.widget_arr)
         v.setTextViewText(R.id.w_speed, p.getString("speed", "↓ —"))
-        v.setTextViewText(R.id.w_active, p.getString("active", "Apri l'app per collegare qBittorrent"))
+        v.setTextViewText(R.id.w_active, p.getString("active", "Open the app to connect qBittorrent"))
         v.setTextViewText(R.id.w_up, p.getString("up", "—"))
         v.setTextViewText(R.id.w_time, p.getString("time", ""))
         v.setOnClickPendingIntent(R.id.w_root, openAppIntent(ctx, null, 8))

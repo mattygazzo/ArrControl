@@ -95,20 +95,20 @@ object LgTv {
             }
             return Session(ws, inbox).block()
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-            throw ApiException(if (key.isNullOrBlank()) "TV: associazione non accettata in tempo" else "TV: nessuna risposta")
+            throw ApiException(if (key.isNullOrBlank()) "TV: pairing was not accepted in time" else "TV: no response")
         } catch (e: kotlinx.coroutines.channels.ClosedReceiveChannelException) {
-            throw ApiException("TV non raggiungibile (è accesa?)")
+            throw ApiException("TV unreachable (is it on?)")
         } catch (e: java.io.IOException) {
-            throw ApiException("TV non raggiungibile (è accesa?)")
+            throw ApiException("TV unreachable (is it on?)")
         } finally {
             ws.close(1000, null)
         }
     }
 
-    /** Wake-on-LAN magic packet (needs "Accendi tramite Wi-Fi/LAN" enabled on the TV). */
+    /** Wake-on-LAN magic packet (needs "Turn on via Wi-Fi/LAN" enabled on the TV). */
     suspend fun wake(mac: String, host: String?) = withContext(Dispatchers.IO) {
         val bytes = mac.split(':', '-', '.').joinToString("").chunked(2).mapNotNull { it.toIntOrNull(16)?.toByte() }
-        if (bytes.size != 6) throw ApiException("Indirizzo MAC non valido")
+        if (bytes.size != 6) throw ApiException("Invalid MAC address")
         val packet = ByteArray(6) { 0xFF.toByte() } + (1..16).flatMap { bytes }.toByteArray()
         val targets = mutableListOf("255.255.255.255")
         host?.trim()?.split('.')?.takeIf { it.size == 4 }?.let { targets += it.take(3).joinToString(".") + ".255" }
@@ -134,7 +134,7 @@ object LgTv {
             if (r.isSuccess) return
             last = r.exceptionOrNull()
         }
-        throw last ?: ApiException("TV non raggiungibile")
+        throw last ?: ApiException("TV unreachable")
     }
 
     fun appFor(s: AppSettings, mediaUrl: String?): Pair<String, String> = when {

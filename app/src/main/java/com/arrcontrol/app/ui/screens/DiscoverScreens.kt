@@ -70,7 +70,7 @@ private val ALL_PROVIDERS = PLATFORMS.joinToString("|") { it.providers }
 private data class Source(val title: String, val path: String, val tv: Boolean?)
 
 private fun providerPath(tv: Boolean, providers: String, recent: Boolean): String {
-    val base = "/discover/${if (tv) "tv" else "movies"}?watchRegion=IT&watchProviders=${providers.replace("|", "%7C")}"
+    val base = "/discover/${if (tv) "tv" else "movies"}?watchRegion=${Fmt.region}&watchProviders=${providers.replace("|", "%7C")}"
     if (!recent) return base
     val today = LocalDate.now()
     val from = today.minusDays(if (tv) 90 else 150)
@@ -85,38 +85,38 @@ private fun providerPath(tv: Boolean, providers: String, recent: Boolean): Strin
 private fun sourceFor(key: String): Source {
     val parts = key.split(":")
     return when (parts[0]) {
-        "movies" -> Source("Film popolari", "/discover/movies", false)
-        "tv" -> Source("Serie popolari", "/discover/tv", true)
-        "movies_up" -> Source("Prossimamente al cinema", "/discover/movies/upcoming", false)
-        "tv_up" -> Source("Serie in arrivo", "/discover/tv/upcoming", true)
+        "movies" -> Source("Popular movies", "/discover/movies", false)
+        "tv" -> Source("Popular series", "/discover/tv", true)
+        "movies_up" -> Source("Coming soon to theaters", "/discover/movies/upcoming", false)
+        "tv_up" -> Source("Upcoming series", "/discover/tv/upcoming", true)
         "p" -> {
             val p = PLATFORMS[parts[1].toInt()]
             val tv = parts[2] == "tv"
             val recent = parts.getOrNull(3) == "new"
-            Source(if (recent) "Novità su ${p.name}" else p.name, providerPath(tv, p.providers, recent), tv)
+            Source(if (recent) "New on ${p.name}" else p.name, providerPath(tv, p.providers, recent), tv)
         }
         "new" -> {
             val tv = parts[1] == "tv"
-            Source(if (tv) "Serie appena arrivate in streaming" else "Film appena arrivati in streaming", providerPath(tv, ALL_PROVIDERS, true), tv)
+            Source(if (tv) "Series just added to streaming" else "Movies just added to streaming", providerPath(tv, ALL_PROVIDERS, true), tv)
         }
         "g" -> {
             val tv = parts[1] == "tv"
-            Source(parts.drop(3).joinToString(":") + if (tv) " · Serie" else " · Film", "/discover/${if (tv) "tv" else "movies"}/genre/${parts[2]}", tv)
+            Source(parts.drop(3).joinToString(":") + if (tv) " · Series" else " · Movies", "/discover/${if (tv) "tv" else "movies"}/genre/${parts[2]}", tv)
         }
         "rec" -> {
             val tv = parts[1] == "tv"
-            Source("Potrebbe piacerti anche", "/${if (tv) "tv" else "movie"}/${parts[2]}/recommendations", tv)
+            Source("You might also like", "/${if (tv) "tv" else "movie"}/${parts[2]}/recommendations", tv)
         }
-        else -> Source("Di tendenza", "/discover/trending", null)
+        else -> Source("Trending", "/discover/trending", null)
     }
 }
 
 fun seerrStatusStyle(status: Int?): Triple<String, Color, Color>? = when (status) {
-    2 -> Triple("Richiesto · in attesa", C.Warn, C.WarnBg)
-    3 -> Triple("Richiesto · in lavorazione", C.Info, C.InfoBg)
-    4 -> Triple("Parzialmente disponibile", C.Ok, C.OkBg)
-    5 -> Triple("Disponibile", C.Ok, C.OkBg)
-    6 -> Triple("In blacklist", C.Err, C.ErrBg)
+    2 -> Triple("Requested · pending", C.Warn, C.WarnBg)
+    3 -> Triple("Requested · processing", C.Info, C.InfoBg)
+    4 -> Triple("Partially available", C.Ok, C.OkBg)
+    5 -> Triple("Available", C.Ok, C.OkBg)
+    6 -> Triple("Blacklisted", C.Err, C.ErrBg)
     else -> null
 }
 
@@ -133,7 +133,7 @@ private fun itemKey(i: DiscoverItem) = "${if (i.tv) "tv" else "mv"}/${i.tmdbId}"
 
 private fun NavController.openItem(i: DiscoverItem, from: String?) = navigate(Routes.discoverItem(i.tv, i.tmdbId, from))
 
-// ======================================================================= "Guarda in salotto"
+// ======================================================================= "Watch on TV"
 /** Returns an action that turns on the LG TV and opens Plex/Jellyfin, or null if no TV is configured. */
 @Composable
 fun rememberWatchOnTv(vm: AppViewModel): ((String, String?) -> Unit)? {
@@ -143,10 +143,10 @@ fun rememberWatchOnTv(vm: AppViewModel): ((String, String?) -> Unit)? {
     return { title, mediaUrl ->
         val s = vm.settings
         val (app, name) = LgTv.appFor(s, mediaUrl)
-        toast("Collego la TV del salotto…")
+        toast("Connecting to the TV…")
         scope.launch {
             runCatching { LgTv.watch(s, app, title) { k -> vm.update { it.copy(tvKey = k) } } }
-                .onSuccess { toast("$name aperto sulla TV · cerca \"$title\"") }
+                .onSuccess { toast("$name opened on the TV · search for \"$title\"") }
                 .onFailure { toast(friendlyError(it)) }
         }
     }
@@ -155,7 +155,7 @@ fun rememberWatchOnTv(vm: AppViewModel): ((String, String?) -> Unit)? {
 // ======================================================================= Scopri (home)
 @Composable
 fun DiscoverScreen(vm: AppViewModel, nav: NavController) {
-    val api = vm.services.seerr ?: return NotConfiguredScreen("Scopri", ServiceType.SEERR, nav)
+    val api = vm.services.seerr ?: return NotConfiguredScreen("Discover", ServiceType.SEERR, nav)
     var platTv by rememberSaveable { mutableStateOf(true) }
     var genreTv by rememberSaveable { mutableStateOf(false) }
     val logos = rememberLoader(api) { api.providerLogos() }
@@ -163,8 +163,8 @@ fun DiscoverScreen(vm: AppViewModel, nav: NavController) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         item {
             Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp).padding(top = 12.dp)) {
-                ScreenTitle("Scopri", "Seerr · novità, tendenze e piattaforme", C.Purple) {
-                    IconBtn(Icons.Rounded.Search, "Cerca", { nav.navigate(Routes.discoverSearch("")) })
+                ScreenTitle("Discover", "Seerr · new releases, trends and platforms", C.Purple) {
+                    IconBtn(Icons.Rounded.Search, "Search", { nav.navigate(Routes.discoverSearch("")) })
                 }
             }
         }
@@ -176,9 +176,9 @@ fun DiscoverScreen(vm: AppViewModel, nav: NavController) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Generi", style = T.h3.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
-                    Chip("Film", !genreTv) { genreTv = false }
-                    Chip("Serie", genreTv) { genreTv = true }
+                    Text("Genres", style = T.h3.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+                    Chip("Movies", !genreTv) { genreTv = false }
+                    Chip("Series", genreTv) { genreTv = true }
                 }
                 GenreStrip(api, genreTv) { g -> nav.navigate(Routes.discoverList("g:${if (genreTv) "tv" else "movie"}:${g.id}:${g.name}")) }
             }
@@ -187,10 +187,10 @@ fun DiscoverScreen(vm: AppViewModel, nav: NavController) {
         item { DiscoverRow(api, nav, "tv_up") }
         item {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Sulle piattaforme", style = T.h2.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold))
+                Text("On streaming", style = T.h2.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("Serie TV", platTv) { platTv = true }
-                    Chip("Film", !platTv) { platTv = false }
+                    Chip("TV series", platTv) { platTv = true }
+                    Chip("Movies", !platTv) { platTv = false }
                 }
             }
         }
@@ -221,7 +221,7 @@ private fun FeaturedRow(api: SeerrApi, nav: NavController) {
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x0007080B), 0.45f to Color(0x3307080B), 1f to Color(0xEE07080B))))
                 Column(Modifier.align(Alignment.BottomStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pill(if (it.tv) "SERIE" else "FILM", C.Text, Color(0x99000000))
+                        Pill(if (it.tv) "SERIES" else "MOVIE", C.Text, Color(0x99000000))
                         it.rating?.let { r -> Pill("★ ${"%.1f".format(r)}", C.Gold, Color(0x99000000)) }
                         seerrStatusStyle(it.status)?.let { (t, fg, bg) -> Pill(t, fg, bg) }
                     }
@@ -310,7 +310,7 @@ private fun DiscoverRow(api: SeerrApi, nav: NavController, key: String, platform
         ) {
             if (platform != null) PlatformLogo(platform, logo, 28)
             Text(titleOverride ?: src.title, style = T.h3.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("Vedi tutti", color = C.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text("See all", color = C.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Icon(Icons.AutoMirrored.Rounded.ArrowForwardIos, null, tint = C.Accent, modifier = Modifier.size(11.dp))
         }
         val items = data.data?.items
@@ -333,7 +333,7 @@ private fun PosterCard(it: DiscoverItem, modifier: Modifier, showType: Boolean, 
     Column(modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
             Poster(it.poster, it.title, Modifier.fillMaxSize().sharedPoster(sharedKey), radius = 12.dp, titleSize = 11)
-            if (showType) Pill(if (it.tv) "SERIE" else "FILM", C.Text, Color(0xAA000000), Modifier.align(Alignment.TopStart).padding(6.dp))
+            if (showType) Pill(if (it.tv) "SERIES" else "MOVIE", C.Text, Color(0xAA000000), Modifier.align(Alignment.TopStart).padding(6.dp))
             statusIcon(it.status)?.let { (icon, color) ->
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Color(0xCC000000)),
@@ -352,7 +352,7 @@ private fun PosterCard(it: DiscoverItem, modifier: Modifier, showType: Boolean, 
 // ======================================================================= full list (infinite grid)
 @Composable
 fun DiscoverListScreen(vm: AppViewModel, nav: NavController, initialKey: String) {
-    val api = vm.services.seerr ?: return NotConfiguredScreen("Scopri", ServiceType.SEERR, nav)
+    val api = vm.services.seerr ?: return NotConfiguredScreen("Discover", ServiceType.SEERR, nav)
     var key by rememberSaveable { mutableStateOf(initialKey) }
     val parts = key.split(":")
     val platform = if (parts[0] == "p") PLATFORMS.getOrNull(parts[1].toIntOrNull() ?: -1) else null
@@ -395,18 +395,18 @@ fun DiscoverListScreen(vm: AppViewModel, nav: NavController, initialKey: String)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                BackHeader(src.title, if (platform != null || parts[0] == "new") "Disponibili in Italia" else "Scopri · Seerr", { nav.popBackStack() }, C.Purple) {
+                BackHeader(src.title, if (platform != null || parts[0] == "new") "Available in your country" else "Discover · Seerr", { nav.popBackStack() }, C.Purple) {
                     if (platform != null) PlatformLogo(platform, logos.data?.get(platform.logoId), 40)
                 }
                 if (platform != null) {
                     val recent = parts.getOrNull(3) == "new"
                     val suffix = if (recent) ":new" else ""
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip("Serie TV", parts[2] == "tv") { key = "p:${parts[1]}:tv$suffix" }
-                        Chip("Film", parts[2] != "tv") { key = "p:${parts[1]}:movie$suffix" }
+                        Chip("TV series", parts[2] == "tv") { key = "p:${parts[1]}:tv$suffix" }
+                        Chip("Movies", parts[2] != "tv") { key = "p:${parts[1]}:movie$suffix" }
                         Spacer(Modifier.width(6.dp))
-                        Chip("Popolari", !recent) { key = "p:${parts[1]}:${parts[2]}" }
-                        Chip("Novità", recent) { key = "p:${parts[1]}:${parts[2]}:new" }
+                        Chip("Popular", !recent) { key = "p:${parts[1]}:${parts[2]}" }
+                        Chip("New", recent) { key = "p:${parts[1]}:${parts[2]}:new" }
                     }
                 }
             }
@@ -419,7 +419,7 @@ fun DiscoverListScreen(vm: AppViewModel, nav: NavController, initialKey: String)
         else if (loading) item(span = { GridItemSpan(maxLineSpan) }) { LoadingBox() }
         error?.let { e -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorBox(e) { error = null; loadMore() } } }
         if (!loading && error == null && page > 0 && items.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Nessun titolo trovato.", style = T.small, modifier = Modifier.padding(vertical = 24.dp))
+            Text("No titles found.", style = T.small, modifier = Modifier.padding(vertical = 24.dp))
         }
     }
 }
@@ -428,7 +428,7 @@ fun DiscoverListScreen(vm: AppViewModel, nav: NavController, initialKey: String)
 @Composable
 private fun LoadingPage(title: String, nav: NavController, error: String?, retry: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        BackHeader(title, "Scopri", { nav.popBackStack() }, C.Purple)
+        BackHeader(title, "Discover", { nav.popBackStack() }, C.Purple)
         if (error != null) ErrorBox(error, retry)
         else {
             Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(20.dp)).shimmer())
@@ -452,13 +452,13 @@ private fun PersonBubble(name: String, photo: String?, sub: String?, onClick: ()
 // ======================================================================= detail
 @Composable
 fun DiscoverDetailScreen(vm: AppViewModel, nav: NavController, tv: Boolean, tmdbId: Int, from: String?) {
-    val api = vm.services.seerr ?: return NotConfiguredScreen("Scopri", ServiceType.SEERR, nav)
+    val api = vm.services.seerr ?: return NotConfiguredScreen("Discover", ServiceType.SEERR, nav)
     val d = rememberLoader(api, tv, tmdbId) { api.details(tv, tmdbId) }
     val uri = LocalUriHandler.current
     val watchTv = rememberWatchOnTv(vm)
     var showReq by remember { mutableStateOf(false) }
     var seasonsOpen by remember { mutableStateOf(false) }
-    val x = d.data ?: return LoadingPage(if (tv) "Serie" else "Film", nav, d.error) { d.refresh() }
+    val x = d.data ?: return LoadingPage(if (tv) "Series" else "Movies", nav, d.error) { d.refresh() }
     val it = x.item
     val art = rememberArtColors(it.poster)
     val accent by animateColorAsState(art?.accent ?: C.Purple, tween(500), label = "accent")
@@ -485,7 +485,7 @@ fun DiscoverDetailScreen(vm: AppViewModel, nav: NavController, tv: Boolean, tmdb
                         Poster(it.poster, it.title, Modifier.width(116.dp).height(174.dp).sharedPoster(from ?: "x|${itemKey(it)}"), radius = 14.dp)
                         Column(Modifier.weight(1f).padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                listOfNotNull(if (tv) "Serie" else "Film", it.year.takeIf { y -> y > 0 }?.toString()).joinToString(" · ").uppercase(),
+                                listOfNotNull(if (tv) "Series" else "Movies", it.year.takeIf { y -> y > 0 }?.toString()).joinToString(" · ").uppercase(),
                                 style = T.label.copy(color = accent),
                             )
                             Text(it.title, fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 28.sp, color = C.Text, maxLines = 4, overflow = TextOverflow.Ellipsis)
@@ -499,7 +499,7 @@ fun DiscoverDetailScreen(vm: AppViewModel, nav: NavController, tv: Boolean, tmdb
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         seerrStatusStyle(it.status)?.let { (t, fg, bg) -> Pill("● $t", fg, bg) }
                         it.rating?.let { r -> Pill("★ ${"%.1f".format(r)}", C.Gold, C.Surface) }
-                        if (tv) x.seasons?.let { s -> Pill(if (s == 1) "1 stagione" else "$s stagioni", C.Text, C.Surface) }
+                        if (tv) x.seasons?.let { s -> Pill(if (s == 1) "1 season" else "$s seasons", C.Text, C.Surface) }
                         x.runtime?.takeIf { r -> r > 0 }?.let { r -> Pill(if (tv) "~$r min/ep" else Fmt.runtime(r), C.Text, C.Surface) }
                         x.network?.let { n -> Pill(n, C.Text2, C.Surface) }
                         x.releaseDate?.let { r -> Pill(Fmt.date(r), C.Text2, C.Surface) }
@@ -507,25 +507,25 @@ fun DiscoverDetailScreen(vm: AppViewModel, nav: NavController, tv: Boolean, tmdb
                     // main actions
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         when {
-                            canRequest -> PrimaryButton(if (it.status == 4) "Richiedi il resto" else "Richiedi", { showReq = true }, Modifier.weight(1f), icon = Icons.Rounded.Add, color = accent, fg = onAccent)
-                            canOpen -> PrimaryButton("Apri in libreria", openLib, Modifier.weight(1f), icon = Icons.Rounded.FolderOpen, color = accent, fg = onAccent)
-                            else -> PrimaryButton(seerrStatusStyle(it.status)?.first ?: "Richiesto", {}, Modifier.weight(1f), enabled = false)
+                            canRequest -> PrimaryButton(if (it.status == 4) "Request the rest" else "Request", { showReq = true }, Modifier.weight(1f), icon = Icons.Rounded.Add, color = accent, fg = onAccent)
+                            canOpen -> PrimaryButton("Open in library", openLib, Modifier.weight(1f), icon = Icons.Rounded.FolderOpen, color = accent, fg = onAccent)
+                            else -> PrimaryButton(seerrStatusStyle(it.status)?.first ?: "Requested", {}, Modifier.weight(1f), enabled = false)
                         }
                         x.trailer?.let { t -> SecondaryButton("Trailer", { runCatching { uri.openUri(t) } }, Modifier.weight(1f), icon = Icons.Rounded.PlayArrow) }
                     }
                     if (available && (x.mediaUrl != null || watchTv != null)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        x.mediaUrl?.let { u -> SecondaryButton("Guarda ora", { runCatching { uri.openUri(u) } }, Modifier.weight(1f), icon = Icons.Rounded.PlayCircle) }
-                        watchTv?.let { w -> SecondaryButton("Guarda in salotto", { w(it.title, x.mediaUrl) }, Modifier.weight(1f), icon = Icons.Rounded.Tv) }
+                        x.mediaUrl?.let { u -> SecondaryButton("Watch now", { runCatching { uri.openUri(u) } }, Modifier.weight(1f), icon = Icons.Rounded.PlayCircle) }
+                        watchTv?.let { w -> SecondaryButton("Watch on TV", { w(it.title, x.mediaUrl) }, Modifier.weight(1f), icon = Icons.Rounded.Tv) }
                     }
-                    if (canRequest && canOpen) SecondaryButton("Apri in libreria", openLib, Modifier.fillMaxWidth(), icon = Icons.Rounded.FolderOpen)
+                    if (canRequest && canOpen) SecondaryButton("Open in library", openLib, Modifier.fillMaxWidth(), icon = Icons.Rounded.FolderOpen)
                     x.tagline?.let { t -> Text("“$t”", style = T.body.copy(color = C.Text, fontStyle = FontStyle.Italic)) }
                     if (it.overview.isNotBlank()) Text(it.overview, style = T.body.copy(color = C.Text2, lineHeight = 21.sp))
                     if (x.directors.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(if (tv) "Ideata da" else "Regia", style = T.small, modifier = Modifier.align(Alignment.CenterVertically))
+                        Text(if (tv) "Created by" else "Directed by", style = T.small, modifier = Modifier.align(Alignment.CenterVertically))
                         x.directors.forEach { p -> Chip(p.name, false) { nav.navigate(Routes.discoverPerson(p.id)) } }
                     }
                     if (x.providers.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("In streaming in Italia", style = T.h3)
+                        Text("Where to stream", style = T.h3)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             x.providers.forEach { p ->
                                 Row(
@@ -548,15 +548,15 @@ fun DiscoverDetailScreen(vm: AppViewModel, nav: NavController, tv: Boolean, tmdb
                             Poster(c.backdrop ?: c.poster, "", Modifier.fillMaxSize(), radius = 0.dp)
                             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xEE07080B), Color(0x5507080B)))))
                             Column(Modifier.align(Alignment.CenterStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("FA PARTE DI", style = T.label.copy(color = accent))
+                                Text("PART OF", style = T.label.copy(color = accent))
                                 Text(c.name, fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = C.Text, maxLines = 2)
-                                Text("Vedi la saga →", style = T.small.copy(color = C.Text2))
+                                Text("See the collection →", style = T.small.copy(color = C.Text2))
                             }
                         }
                     }
                     if (tv && x.seasonList.isNotEmpty()) Panel(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
                         Row(Modifier.fillMaxWidth().clickable { seasonsOpen = !seasonsOpen }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Stagioni", style = T.bodyStrong, modifier = Modifier.weight(1f))
+                            Text("Seasons", style = T.bodyStrong, modifier = Modifier.weight(1f))
                             Text("${x.seasonList.count { s -> s.status == 5 }}/${x.seasonList.size} disponibili", style = T.small)
                             Icon(if (seasonsOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = C.Muted)
                         }
@@ -565,7 +565,7 @@ fun DiscoverDetailScreen(vm: AppViewModel, nav: NavController, tv: Boolean, tmdb
                             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(s.name, style = T.body.copy(fontSize = 13.sp))
-                                    Text(listOfNotNull("${s.episodes} episodi", s.year).joinToString(" · "), style = T.tiny)
+                                    Text(listOfNotNull("${s.episodes} episodes", s.year).joinToString(" · "), style = T.tiny)
                                 }
                                 seerrStatusStyle(s.status)?.let { (t, fg, bg) -> Pill(t.substringBefore(" ·"), fg, bg) }
                             }
@@ -590,15 +590,15 @@ fun DiscoverDetailScreen(vm: AppViewModel, nav: NavController, tv: Boolean, tmdb
 
 // ======================================================================= person
 private fun departmentLabel(d: String?) = when (d) {
-    "Acting" -> "Recitazione"; "Directing" -> "Regia"; "Writing" -> "Sceneggiatura"; "Production" -> "Produzione"
-    "Sound" -> "Musica e suono"; "Camera" -> "Fotografia"; "Editing" -> "Montaggio"; null -> null; else -> d
+    "Acting" -> "Acting"; "Directing" -> "Directing"; "Writing" -> "Writing"; "Production" -> "Production"
+    "Sound" -> "Sound"; "Camera" -> "Camera"; "Editing" -> "Editing"; null -> null; else -> d
 }
 
 @Composable
 fun PersonScreen(vm: AppViewModel, nav: NavController, id: Int) {
-    val api = vm.services.seerr ?: return NotConfiguredScreen("Scopri", ServiceType.SEERR, nav)
+    val api = vm.services.seerr ?: return NotConfiguredScreen("Discover", ServiceType.SEERR, nav)
     val d = rememberLoader(api, "person", id) { api.person(id) }
-    val p = d.data ?: return LoadingPage("Persona", nav, d.error) { d.refresh() }
+    val p = d.data ?: return LoadingPage("Person", nav, d.error) { d.refresh() }
     var bioOpen by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(if (p.cast.isEmpty()) 1 else 0) }
     val list = if (tab == 0) p.cast else p.crew
@@ -606,7 +606,7 @@ fun PersonScreen(vm: AppViewModel, nav: NavController, id: Int) {
     val knownFor = remember(p) { (p.cast + p.crew).distinctBy { itemKey(it) }.sortedByDescending { it.popularity }.take(12) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        item { Box(Modifier.statusBarsPadding().padding(top = 12.dp)) { BackHeader(p.name, departmentLabel(p.department) ?: "Persona", { nav.popBackStack() }, C.Purple) } }
+        item { Box(Modifier.statusBarsPadding().padding(top = 12.dp)) { BackHeader(p.name, departmentLabel(p.department) ?: "Person", { nav.popBackStack() }, C.Purple) } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.width(120.dp).height(170.dp).clip(RoundedCornerShape(16.dp)).background(C.Surface2), contentAlignment = Alignment.Center) {
@@ -616,23 +616,23 @@ fun PersonScreen(vm: AppViewModel, nav: NavController, id: Int) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     p.birthday?.let { b ->
                         val age = runCatching { Period.between(LocalDate.parse(b), p.deathday?.let { LocalDate.parse(it) } ?: LocalDate.now()).years }.getOrNull()
-                        InfoLine("Nascita", Fmt.date(b) + (if (p.deathday == null && age != null) " · $age anni" else ""))
+                        InfoLine("Born", Fmt.date(b) + (if (p.deathday == null && age != null) " · age $age" else ""))
                     }
-                    p.deathday?.let { InfoLine("Morte", Fmt.date(it)) }
-                    p.place?.let { InfoLine("Luogo", it) }
-                    InfoLine("Titoli", "${p.cast.size} come interprete" + if (p.crew.isNotEmpty()) " · ${p.crew.size} dietro le quinte" else "")
+                    p.deathday?.let { InfoLine("Died", Fmt.date(it)) }
+                    p.place?.let { InfoLine("Place", it) }
+                    InfoLine("Credits", "${p.cast.size} as actor" + if (p.crew.isNotEmpty()) " · ${p.crew.size} behind the scenes" else "")
                 }
             }
         }
         if (p.bio.isNotBlank()) item {
             Column(Modifier.clickable { bioOpen = !bioOpen }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.bio, style = T.body.copy(color = C.Text2, lineHeight = 21.sp), maxLines = if (bioOpen) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis)
-                Text(if (bioOpen) "Mostra meno" else "Mostra tutto", color = C.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (bioOpen) "Show less" else "Show more", color = C.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         if (knownFor.isNotEmpty()) item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Noto per", style = T.h3)
+                Text("Known for", style = T.h3)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(knownFor, key = { itemKey(it) }) { it ->
                         val from = "known|${itemKey(it)}"
@@ -643,10 +643,10 @@ fun PersonScreen(vm: AppViewModel, nav: NavController, id: Int) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Filmografia", style = T.h3, modifier = Modifier.weight(1f))
+                Text("Filmography", style = T.h3, modifier = Modifier.weight(1f))
                 if (p.cast.isNotEmpty() && p.crew.isNotEmpty()) {
-                    Chip("Interprete", tab == 0) { tab = 0 }
-                    Chip("Dietro le quinte", tab == 1) { tab = 1 }
+                    Chip("Actor", tab == 0) { tab = 0 }
+                    Chip("Behind the scenes", tab == 1) { tab = 1 }
                 }
             }
         }
@@ -676,9 +676,9 @@ private fun InfoLine(k: String, v: String) {
 // ======================================================================= collection (saga)
 @Composable
 fun CollectionScreen(vm: AppViewModel, nav: NavController, id: Int) {
-    val api = vm.services.seerr ?: return NotConfiguredScreen("Scopri", ServiceType.SEERR, nav)
+    val api = vm.services.seerr ?: return NotConfiguredScreen("Discover", ServiceType.SEERR, nav)
     val d = rememberLoader(api, "coll", id) { api.collection(id) }
-    val c = d.data ?: return LoadingPage("Saga", nav, d.error) { d.refresh() }
+    val c = d.data ?: return LoadingPage("Collection", nav, d.error) { d.refresh() }
     val toast = LocalToast.current
     val scope = rememberCoroutineScope()
     var progress by remember { mutableStateOf<String?>(null) }
@@ -690,28 +690,28 @@ fun CollectionScreen(vm: AppViewModel, nav: NavController, id: Int) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Hero(c.backdrop ?: c.poster, c.name, 300.dp, { nav.popBackStack() }) {
-                Text("SAGA · ${c.parts.size} FILM", style = T.label.copy(color = accent))
+                Text("COLLECTION · ${c.parts.size} MOVIES", style = T.label.copy(color = accent))
                 Text(c.name, fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 30.sp, color = C.Text)
             }
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("$have disponibili", C.Ok, C.OkBg)
-                    if (missing.isNotEmpty()) Pill("${missing.size} da richiedere", C.Warn, C.WarnBg)
+                    Pill("$have available", C.Ok, C.OkBg)
+                    if (missing.isNotEmpty()) Pill("${missing.size} to request", C.Warn, C.WarnBg)
                     val pending = c.parts.size - have - missing.size
-                    if (pending > 0) Pill("$pending in corso", C.Info, C.InfoBg)
+                    if (pending > 0) Pill("$pending in progress", C.Info, C.InfoBg)
                 }
                 if (c.overview.isNotBlank()) Text(c.overview, style = T.body.copy(color = C.Text2, lineHeight = 21.sp))
-                if (missing.isNotEmpty()) PrimaryButton(progress ?: "Richiedi tutta la saga (${missing.size})", {
+                if (missing.isNotEmpty()) PrimaryButton(progress ?: "Request the whole collection (${missing.size})", {
                     scope.launch {
                         var ok = 0
                         missing.forEachIndexed { i, m ->
-                            progress = "Richiedo ${i + 1}/${missing.size}…"
+                            progress = "Requesting ${i + 1}/${missing.size}…"
                             if (runCatching { api.request(m.tmdbId, false, null, null, null) }.isSuccess) ok++
                         }
                         progress = null
-                        toast(if (ok == missing.size) "Richiesti $ok film di ${c.name}" else "Richiesti $ok film su ${missing.size}")
+                        toast(if (ok == missing.size) "Requested $ok movies from ${c.name}" else "Requested $ok of ${missing.size} movies")
                         d.refresh()
                     }
                 }, Modifier.fillMaxWidth(), icon = Icons.Rounded.LibraryAdd, enabled = progress == null, color = accent, fg = art?.onAccent ?: C.OnAccent)
@@ -723,8 +723,8 @@ fun CollectionScreen(vm: AppViewModel, nav: NavController, id: Int) {
                     Poster(m.poster, m.title, Modifier.width(64.dp).height(96.dp).sharedPoster("coll|${itemKey(m)}"), radius = 12.dp, titleSize = 10)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(m.title, style = T.bodyStrong.copy(fontSize = 15.sp))
-                        Text(listOfNotNull(m.year.takeIf { it > 0 }?.toString() ?: "Inedito", m.rating?.let { "★ ${"%.1f".format(it)}" }).joinToString(" · "), style = T.small)
-                        seerrStatusStyle(m.status)?.let { (t, fg, bg) -> Pill(t, fg, bg) } ?: Pill("Non richiesto", C.Muted, C.Surface2)
+                        Text(listOfNotNull(m.year.takeIf { it > 0 }?.toString() ?: "Unreleased", m.rating?.let { "★ ${"%.1f".format(it)}" }).joinToString(" · "), style = T.small)
+                        seerrStatusStyle(m.status)?.let { (t, fg, bg) -> Pill(t, fg, bg) } ?: Pill("Not requested", C.Muted, C.Surface2)
                     }
                 }
             }
@@ -735,7 +735,7 @@ fun CollectionScreen(vm: AppViewModel, nav: NavController, id: Int) {
 // ======================================================================= unified search
 @Composable
 fun DiscoverSearchScreen(vm: AppViewModel, nav: NavController, initial: String) {
-    val api = vm.services.seerr ?: return NotConfiguredScreen("Cerca", ServiceType.SEERR, nav)
+    val api = vm.services.seerr ?: return NotConfiguredScreen("Search", ServiceType.SEERR, nav)
     var term by rememberSaveable { mutableStateOf(initial) }
     var query by rememberSaveable { mutableStateOf(initial.trim()) }
     LaunchedEffect(term) { delay(450); query = term.trim() }
@@ -747,20 +747,20 @@ fun DiscoverSearchScreen(vm: AppViewModel, nav: NavController, initial: String) 
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                BackHeader("Cerca", "Film, serie e persone · Seerr", { nav.popBackStack() }, C.Purple)
-                SearchField(term, { term = it }, "Titolo, attore, regista…", onSearch = { query = term.trim() })
+                BackHeader("Search", "Movies, series and people · Seerr", { nav.popBackStack() }, C.Purple)
+                SearchField(term, { term = it }, "Title, actor, director…", onSearch = { query = term.trim() })
             }
         }
         val r = res.data
         if (r != null && r.people.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Persone", style = T.h3)
+                Text("People", style = T.h3)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(r.people, key = { it.id }) { p -> PersonBubble(p.name, p.photo, p.knownFor) { nav.navigate(Routes.discoverPerson(p.id)) } }
                 }
             }
         }
-        if (r != null && r.items.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text("Titoli", style = T.h3) }
+        if (r != null && r.items.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text("Credits", style = T.h3) }
         if (r == null && res.loading && query.length >= 2) items(6) { Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)).shimmer()) }
         res.error?.let { e -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorBox(e) { res.refresh() } } }
         items(r?.items.orEmpty(), key = { itemKey(it) }) { it ->
@@ -768,7 +768,7 @@ fun DiscoverSearchScreen(vm: AppViewModel, nav: NavController, initial: String) 
             PosterCard(it, Modifier.fillMaxWidth(), showType = true, sharedKey = from) { nav.openItem(it, from) }
         }
         if (r != null && r.items.isEmpty() && r.people.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Nessun risultato per \"$query\".", style = T.small, modifier = Modifier.padding(vertical = 24.dp))
+            Text("No results for \"$query\".", style = T.small, modifier = Modifier.padding(vertical = 24.dp))
         }
     }
 }
@@ -824,7 +824,7 @@ fun ShareScreen(vm: AppViewModel, nav: NavController, text: String) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         CircularProgressIndicator(color = C.Purple, strokeWidth = 3.dp)
         Spacer(Modifier.height(16.dp))
-        Text("Cerco il titolo condiviso…", style = T.h3)
+        Text("Looking up the shared title…", style = T.h3)
         Text(text.take(140), style = T.small, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -853,9 +853,9 @@ fun SeerrRequestSheet(api: SeerrApi, tv: Boolean, tmdbId: Int, title: String, ye
             Text(title + if (year > 0) " ($year)" else "", style = T.h2)
             if (tv && seasonList.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Stagioni", style = T.small, modifier = Modifier.weight(1f))
+                    Text("Seasons", style = T.small, modifier = Modifier.weight(1f))
                     val all = requestable.isNotEmpty() && chosen.size == requestable.size
-                    Text(if (all) "Nessuna" else "Tutte", color = C.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    Text(if (all) "None" else "All", color = C.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { chosen.clear(); if (!all) chosen.addAll(requestable.map { it.number }) })
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -871,26 +871,26 @@ fun SeerrRequestSheet(api: SeerrApi, tv: Boolean, tmdbId: Int, title: String, ye
                 Box(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(18.dp)).shimmer())
             }
             if (tg != null) {
-                Text("Profilo qualità · ${tg.serverName}", style = T.small)
+                Text("Quality profile · ${tg.serverName}", style = T.small)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     tg.profiles.forEach { p -> Chip(p.name, profile?.id == p.id) { profile = p } }
                 }
-                Text("Cartella", style = T.small)
+                Text("Folder", style = T.small)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tg.roots.forEach { r -> Chip(r.path + (r.free?.let { " · ${Fmt.bytes(it)} liberi" } ?: ""), root?.path == r.path) { root = r } }
+                    tg.roots.forEach { r -> Chip(r.path + (r.free?.let { " · ${Fmt.bytes(it)} free" } ?: ""), root?.path == r.path) { root = r } }
                 }
             } else if (!target.loading) {
-                Text("Verranno usati profilo e cartella predefiniti di Seerr.", style = T.small)
+                Text("Seerr's default profile and folder will be used.", style = T.small)
             }
             val seasonsOk = !tv || seasonList.isEmpty() || chosen.isNotEmpty()
-            PrimaryButton(if (sending) "Invio…" else if (tv && chosen.isNotEmpty()) "Richiedi ${chosen.size} stagion${if (chosen.size == 1) "e" else "i"}" else "Richiedi su Seerr", {
+            PrimaryButton(if (sending) "Sending…" else if (tv && chosen.isNotEmpty()) "Request ${chosen.size} season${if (chosen.size == 1) "" else "s"}" else "Request on Seerr", {
                 sending = true
                 scope.launch {
                     runCatching {
                         api.request(tmdbId, tv = tv, target = tg, profileId = profile?.id, root = root?.path,
                             seasons = if (tv && seasonList.isNotEmpty()) chosen.sorted() else null)
                     }.onSuccess { st ->
-                        toast(if (st == 2) "$title richiesto e approvato" else "$title richiesto · in attesa di approvazione")
+                        toast(if (st == 2) "$title requested and approved" else "$title requested · awaiting approval")
                         onDone()
                     }.onFailure { toast(friendlyError(it)) }
                     sending = false

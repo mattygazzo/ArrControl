@@ -93,7 +93,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
     val configured = st.count { it.configured }
     val online = st.count { it.ok }
     val hour = LocalTime.now().hour
-    val greeting = when (hour) { in 5..12 -> "Buongiorno"; in 13..17 -> "Buon pomeriggio"; else -> "Buonasera" }
+    val greeting = when (hour) { in 5..12 -> "Good morning"; in 13..17 -> "Good afternoon"; else -> "Good evening" }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -117,16 +117,16 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                     }
                     Spacer(Modifier.width(8.dp))
                 }
-                IconBtn(Icons.Rounded.Settings, "Impostazioni", { nav.navigate(Routes.SETTINGS) })
+                IconBtn(Icons.Rounded.Settings, "Settings", { nav.navigate(Routes.SETTINGS) })
             }
         }
 
         if (!anyConfigured) {
             item {
                 Panel(Modifier.fillMaxWidth(), gap = 12.dp) {
-                    Text("Benvenuto!", style = T.h2)
-                    Text("Collega i tuoi server Radarr, Sonarr, Prowlarr, qBittorrent e Seerr per iniziare. Puoi anche farli rilevare automaticamente sulla rete.", style = T.small.copy(fontSize = 13.sp))
-                    PrimaryButton("Configura i server", { nav.navigate(Routes.SETTINGS) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Settings)
+                    Text("Welcome!", style = T.h2)
+                    Text("Connect your Radarr, Sonarr, Prowlarr, qBittorrent and Seerr servers to get started. You can also detect them automatically on your network.", style = T.small.copy(fontSize = 13.sp))
+                    PrimaryButton("Set up servers", { nav.navigate(Routes.SETTINGS) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Settings)
                 }
             }
         }
@@ -140,7 +140,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                     val active = q.torrents.filter { it.downloading && !it.paused }
                     Row(Modifier.fillMaxWidth()) {
                         Text("QBITTORRENT · LIVE", style = T.label, modifier = Modifier.weight(1f))
-                        Text("${active.size} attivi", style = T.small)
+                        Text("${active.size} active", style = T.small)
                     }
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column {
@@ -171,7 +171,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
 
         if (configured > 0) item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Servizi", style = T.h2)
+                Text("Services", style = T.h2)
                 val c = counts.data
                 val d = disk.data
                 val tiles: List<@Composable (Modifier) -> Unit> =
@@ -190,7 +190,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
         val up = upcoming.data.orEmpty()
         if (up.isNotEmpty()) item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("In arrivo", style = T.h2)
+                Text("Coming up", style = T.h2)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(up) { u ->
                         Column(Modifier.width(112.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -218,11 +218,11 @@ private fun routeFor(t: ServiceType) = when (t) {
 }
 
 private fun detail(t: ServiceType, c: Counts?, q: QbitData?): String = when (t) {
-    ServiceType.RADARR -> c?.movies?.let { "$it film · ${c.moviesMissing ?: 0} mancanti" } ?: "—"
-    ServiceType.SONARR -> c?.series?.let { "$it serie · ${c.epMissing ?: 0} ep. mancanti" } ?: "—"
-    ServiceType.PROWLARR -> c?.indexers?.let { "$it indexer" + if ((c.indexersFailing ?: 0) > 0) " · ${c.indexersFailing} in errore" else " · tutti ok" } ?: "—"
-    ServiceType.QBIT -> q?.let { d -> "${d.torrents.count { it.downloading && !it.paused }} attivi · ${d.torrents.count { it.seeding }} in seed" } ?: "—"
-    ServiceType.SEERR -> "Scopri e richiedi"
+    ServiceType.RADARR -> c?.movies?.let { "$it movies · ${c.moviesMissing ?: 0} missing" } ?: "—"
+    ServiceType.SONARR -> c?.series?.let { "$it series · ${c.epMissing ?: 0} ep. missing" } ?: "—"
+    ServiceType.PROWLARR -> c?.indexers?.let { "$it indexer${if (it == 1) "" else "s"}" + if ((c.indexersFailing ?: 0) > 0) " · ${c.indexersFailing} failing" else " · all ok" } ?: "—"
+    ServiceType.QBIT -> q?.let { d -> "${d.torrents.count { it.downloading && !it.paused }} active · ${d.torrents.count { it.seeding }} seeding" } ?: "—"
+    ServiceType.SEERR -> "Discover and request"
 }
 
 @Composable
@@ -237,7 +237,7 @@ private fun ServiceTile(s: ServiceStatus, detail: String, modifier: Modifier, on
         }
         Column {
             Text(s.type.label, style = T.bodyStrong.copy(fontSize = 15.sp))
-            Text(if (s.ok) detail else (s.error ?: "Errore"), style = T.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (s.ok) detail else (s.error ?: "Error"), style = T.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Row(Modifier.fillMaxWidth()) {
             Text(s.version ?: "—", style = T.tiny.copy(color = C.Dim), modifier = Modifier.weight(1f))
@@ -249,7 +249,7 @@ private fun ServiceTile(s: ServiceStatus, detail: String, modifier: Modifier, on
 @Composable
 private fun DiskTile(d: DiskInfo, modifier: Modifier) {
     Panel(modifier, padding = PaddingValues(14.dp), gap = 8.dp) {
-        Text("Spazio disco", style = T.small)
+        Text("Disk space", style = T.small)
         val used = d.total - d.free
         Text(
             buildAnnotatedString {
@@ -260,7 +260,7 @@ private fun DiskTile(d: DiskInfo, modifier: Modifier) {
         )
         val frac = if (d.total > 0) used.toFloat() / d.total else 0f
         Bar(frac, if (frac > 0.9f) C.Err else if (frac > 0.75f) C.Warn else C.Ok)
-        Text("${d.path} · ${Fmt.bytes(d.free)} liberi", style = T.tiny.copy(color = C.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("${d.path} · ${Fmt.bytes(d.free)} free", style = T.tiny.copy(color = C.Dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
