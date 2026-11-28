@@ -17,3 +17,6 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/dependency-submission@v4
+        env:
+          # Report only the libraries shipped inside the APK, not the build tooling
+          DEPENDENCY_GRAPH_INCLUDE_CONFIGURATIONS: releaseRuntimeClasspath
