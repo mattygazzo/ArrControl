@@ -12,6 +12,7 @@ Designed and built with [Claude Code](https://claude.com/claude-code).
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Version](https://img.shields.io/badge/version-1.6-4E9BFF)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+[![CodeQL](https://github.com/mattygazzo/ArrControl/actions/workflows/codeql.yml/badge.svg)](https://github.com/mattygazzo/ArrControl/actions/workflows/codeql.yml)
 [![Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 <img src="docs/screenshots/01-home.jpg" width="200" alt="Home" />&nbsp;
@@ -109,6 +110,17 @@ Kotlin · Jetpack Compose · Material 3 · Navigation Compose · OkHttp · kotli
 - **No content included.** The app is only a front end for services you install and run yourself: it does not contain, search for on its own, or distribute any media. You are responsible for how you use your services and for respecting the copyright laws of your country.
 - **No warranty.** The software is provided "as is", without warranty of any kind (see [LICENSE](LICENSE)). Actions such as deleting torrents and files really act on your servers: use them with care.
 - **Security.** Credentials stay on your phone, encrypted with the Android Keystore, and are only sent to your own servers. Avoid exposing your services to the internet without protection: prefer a VPN into your home network.
+
+## Security
+
+The code is checked automatically on GitHub:
+
+- **CodeQL** static analysis on every change and once a week ([results](https://github.com/mattygazzo/ArrControl/security/code-scanning))
+- **Dependabot** alerts for known vulnerabilities in the libraries used
+- **Secret scanning** with push protection
+- No analytics, ads or trackers
+
+Some behaviors are intentional for a home-network app (plain HTTP allowed, an opt-in option to accept self-signed certificates): they are explained in [SECURITY.md](SECURITY.md), which also describes how to report a vulnerability privately.
 
 ## Credits
 
