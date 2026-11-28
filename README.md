@@ -6,9 +6,12 @@
 
 App Android nativa per gestire da un'unica schermata **Radarr**, **Sonarr**, **Prowlarr**, **qBittorrent** e **Seerr**.
 
+Progettata e sviluppata con [Claude Code](https://claude.com/claude-code).
+
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Versione](https://img.shields.io/badge/versione-1.5-4E9BFF)
+[![Claude Code](https://img.shields.io/badge/sviluppata%20con-Claude%20Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 <img src="docs/screenshots/01-home.jpg" width="200" alt="Home" />&nbsp;
 <img src="docs/screenshots/02-film.jpg" width="200" alt="Film" />&nbsp;
