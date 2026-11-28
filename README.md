@@ -10,7 +10,8 @@ Progettata e sviluppata con [Claude Code](https://claude.com/claude-code).
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Versione](https://img.shields.io/badge/versione-1.5-4E9BFF)
+![Versione](https://img.shields.io/badge/versione-1.5.1-4E9BFF)
+![Licenza](https://img.shields.io/badge/licenza-MIT-lightgrey)
 [![Claude Code](https://img.shields.io/badge/sviluppata%20con-Claude%20Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 <img src="docs/screenshots/01-home.jpg" width="200" alt="Home" />&nbsp;
@@ -99,6 +100,26 @@ L'APK finisce in `app/build/outputs/apk/release/`. Senza la cartella `keystore/`
 ## Tecnologie
 
 Kotlin · Jetpack Compose · Material 3 · Navigation Compose · OkHttp · kotlinx.serialization · Coil · WorkManager · EncryptedSharedPreferences
+
+## Note importanti
+
+- **App non ufficiale.** Arr Control non è affiliata né approvata dai progetti Radarr, Sonarr, Prowlarr, qBittorrent, Seerr o da LG. I nomi sono usati solo per indicare con quali servizi funziona.
+- **Nessun contenuto incluso.** L'app è solo un'interfaccia verso servizi che installi e gestisci tu: non contiene, non cerca da sé e non distribuisce alcun contenuto multimediale. Sei responsabile di come usi i tuoi servizi e di rispettare le leggi sul diritto d'autore del tuo Paese.
+- **Nessuna garanzia.** Il software è fornito "così com'è", senza garanzie di alcun tipo (vedi [LICENSE](LICENSE)). Azioni come l'eliminazione di torrent e file agiscono davvero sui tuoi server: usale con attenzione.
+- **Sicurezza.** Le credenziali restano sul telefono, cifrate con Android Keystore, e vengono inviate solo ai tuoi server. Evita di esporre i servizi su Internet senza protezione: preferisci una VPN verso casa.
+
+## Crediti
+
+<img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" width="120" alt="TMDB" />
+
+Dati e immagini di film e serie forniti da [TMDB](https://www.themoviedb.org/) tramite Seerr. Questo prodotto usa l'API di TMDB ma non è approvato né certificato da TMDB.
+
+- Font [Inter](https://github.com/rsms/inter) e [Space Grotesk](https://github.com/floriankarsten/space-grotesk), sotto SIL Open Font License 1.1 (testi in [`licenses/`](licenses/))
+- Librerie AndroidX, Jetpack Compose, Kotlin, kotlinx, OkHttp e Coil, sotto Apache License 2.0
+
+## Licenza
+
+Distribuita con licenza [MIT](LICENSE): puoi usarla, modificarla e ridistribuirla liberamente, mantenendo l'avviso di copyright.
 
 ---
 

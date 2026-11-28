@@ -147,6 +147,15 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                 Text("Credenziali cifrate sul dispositivo (Android Keystore). Il file esportato contiene le API key in chiaro: conservalo con cura.", style = T.tiny.copy(color = C.Dim))
             }
         }
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Arr Control $version · licenza MIT", style = T.tiny.copy(color = C.Dim))
+                Text("Dati e immagini di film e serie forniti da TMDB tramite Seerr. Questo prodotto usa l'API di TMDB ma non è approvato né certificato da TMDB.", style = T.tiny.copy(color = C.Dim))
+                Text("App non ufficiale, non affiliata a Radarr, Sonarr, Prowlarr, qBittorrent, Seerr o LG.", style = T.tiny.copy(color = C.Dim))
+            }
+        }
     }
 
     if (showScan) {
