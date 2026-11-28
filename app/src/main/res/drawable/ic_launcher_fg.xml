@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- three stacked bars (servers) with a download arrow -->
+    <path android:fillColor="#FFFFC230" android:pathData="M30,34h48a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4H30a4,4 0 0 1 -4,-4v-4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#FF35C5F4" android:pathData="M30,50h30a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4H30a4,4 0 0 1 -4,-4v-4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#FFC59BFF" android:pathData="M30,66h20a4,4 0 0 1 4,4v4a4,4 0 0 1 -4,4H30a4,4 0 0 1 -4,-4v-4a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#FF8AB4FF" android:pathData="M69,52h6v14h6l-9,10 -9,-10h6z"/>
+</vector>

@@ -1,0 +1,235 @@
+@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+
+package com.arrcontrol.app.ui
+
+import android.app.Application
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.arrcontrol.app.data.AppSettings
+import com.arrcontrol.app.data.ConfigStore
+import com.arrcontrol.app.data.Services
+import com.arrcontrol.app.ui.screens.*
+import com.arrcontrol.app.ui.theme.C
+import kotlinx.coroutines.launch
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    val store = ConfigStore(app)
+    var settings by mutableStateOf(store.current); private set
+    var services by mutableStateOf(Services(store.current)); private set
+
+    init {
+        viewModelScope.launch {
+            store.state.collect { settings = it; services = Services(it) }
+        }
+    }
+
+    fun update(f: (AppSettings) -> AppSettings) = store.update(f)
+    /** Route requested from outside (share intent, launcher shortcut, notification). */
+    var pendingRoute by mutableStateOf<String?>(null)
+    val refreshMs: Long get() = settings.refreshSec * 1000L
+}
+
+object Routes {
+    const val HOME = "home"; const val MOVIES = "movies"; const val SERIES = "series"
+    const val DOWNLOADS = "downloads"; const val SETTINGS = "settings"
+    const val INDEXERS = "indexers"; const val DISCOVER = "discover"
+    const val TONIGHT = "tonight"; const val STATS = "stats"
+    const val SHARE_PATTERN = "share?text={text}"
+    fun share(text: String) = "share?text=${android.net.Uri.encode(text)}"
+    fun discoverPerson(id: Int) = "dperson/$id"
+    fun discoverCollection(id: Int) = "dcoll/$id"
+    fun discoverSearch(q: String) = "dsearch?q=${android.net.Uri.encode(q)}"
+    fun movie(id: Int) = "movie/$id"
+    fun show(id: Int) = "show/$id"
+    fun releasesMovie(id: Int) = "rel/movie/$id/0"
+    fun releasesEpisode(id: Int) = "rel/episode/$id/0"
+    fun releasesSeason(seriesId: Int, season: Int) = "rel/season/$seriesId/$season"
+    fun discoverList(key: String) = "dlist/${android.net.Uri.encode(key)}"
+    fun discoverItem(tv: Boolean, id: Int, from: String? = null) =
+        "ditem/${if (tv) "tv" else "movie"}/$id" + (from?.let { "?from=${android.net.Uri.encode(it)}" } ?: "")
+    fun add(kind: String, term: String) = "add/$kind?term=${android.net.Uri.encode(term)}"
+}
+
+private data class Tab(val route: String, val label: String, val icon: ImageVector, val matches: Set<String>)
+
+private val tabs = listOf(
+    Tab(Routes.HOME, "Home", Icons.Rounded.Home, setOf("home", "settings", "indexers", "tonight", "stats")),
+    Tab(Routes.DISCOVER, "Scopri", Icons.Rounded.Explore, setOf("discover", "dlist/{key}", "ditem/{type}/{id}?from={from}", "dperson/{id}", "dcoll/{id}", "dsearch?q={q}", Routes.SHARE_PATTERN)),
+    Tab(Routes.MOVIES, "Film", Icons.Rounded.Movie, setOf("movies", "movie/{id}", "add/{kind}?term={term}")),
+    Tab(Routes.SERIES, "Serie", Icons.Rounded.Tv, setOf("series", "show/{id}")),
+    Tab(Routes.DOWNLOADS, "Download", Icons.Rounded.Download, setOf("downloads")),
+)
+
+@Composable
+fun ArrApp(vm: AppViewModel) {
+    val nav = rememberNavController()
+    val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val toast: (String) -> Unit = { msg -> scope.launch { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(msg) } }
+
+    LaunchedEffect(vm.pendingRoute) {
+        vm.pendingRoute?.let { r -> vm.pendingRoute = null; runCatching { nav.navigate(r) { launchSingleTop = true } } }
+    }
+
+    CompositionLocalProvider(LocalToast provides toast) {
+        Scaffold(
+            containerColor = C.Bg,
+            bottomBar = { BottomBar(nav) },
+            snackbarHost = {
+                SnackbarHost(snack) { d ->
+                    Snackbar(containerColor = C.Text, shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text(d.visuals.message, color = C.OnAccent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    }
+                }
+            },
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        ) { pad ->
+            Box(Modifier.fillMaxSize()) {
+            SharedTransitionLayout(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalSharedScope provides this) {
+            NavHost(
+                nav, startDestination = Routes.HOME, modifier = Modifier.padding(pad).fillMaxSize().background(C.Bg),
+                // niente animazione passando da una sezione all'altra della barra in basso;
+                // la dissolvenza resta solo per le schede di dettaglio (serve alla transizione poster→scheda)
+                enterTransition = { if (isTabSwitch(initialState.destination.route, targetState.destination.route)) EnterTransition.None else fadeIn(tween(700)) },
+                exitTransition = { if (isTabSwitch(initialState.destination.route, targetState.destination.route)) ExitTransition.None else fadeOut(tween(700)) },
+                popEnterTransition = { if (isTabSwitch(initialState.destination.route, targetState.destination.route)) EnterTransition.None else fadeIn(tween(700)) },
+                popExitTransition = { if (isTabSwitch(initialState.destination.route, targetState.destination.route)) ExitTransition.None else fadeOut(tween(700)) },
+            ) {
+                composable(Routes.HOME) { HomeScreen(vm, nav) }
+                composable(Routes.DISCOVER) { Shared(this) { DiscoverScreen(vm, nav) } }
+                composable("dlist/{key}", listOf(navArgument("key") { type = NavType.StringType })) {
+                    Shared(this) { DiscoverListScreen(vm, nav, it.arguments!!.getString("key")!!) }
+                }
+                composable(
+                    "ditem/{type}/{id}?from={from}",
+                    listOf(navArgument("type") { type = NavType.StringType }, navArgument("id") { type = NavType.IntType },
+                        navArgument("from") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                ) {
+                    Shared(this) { DiscoverDetailScreen(vm, nav, it.arguments!!.getString("type") == "tv", it.arguments!!.getInt("id"), it.arguments!!.getString("from")) }
+                }
+                composable("dperson/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
+                    Shared(this) { PersonScreen(vm, nav, it.arguments!!.getInt("id")) }
+                }
+                composable("dcoll/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
+                    Shared(this) { CollectionScreen(vm, nav, it.arguments!!.getInt("id")) }
+                }
+                composable("dsearch?q={q}", listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" })) {
+                    Shared(this) { DiscoverSearchScreen(vm, nav, it.arguments!!.getString("q").orEmpty()) }
+                }
+                composable(Routes.SHARE_PATTERN, listOf(navArgument("text") { type = NavType.StringType; defaultValue = "" })) {
+                    ShareScreen(vm, nav, it.arguments!!.getString("text").orEmpty())
+                }
+                composable(Routes.TONIGHT) { TonightScreen(vm, nav) }
+                composable(Routes.STATS) { StatsScreen(vm, nav) }
+                composable(Routes.MOVIES) { MoviesScreen(vm, nav) }
+                composable("movie/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
+                    MovieDetailScreen(vm, nav, it.arguments!!.getInt("id"))
+                }
+                composable(
+                    "rel/{kind}/{id}/{season}",
+                    listOf(navArgument("kind") { type = NavType.StringType }, navArgument("id") { type = NavType.IntType }, navArgument("season") { type = NavType.IntType }),
+                ) {
+                    val a = it.arguments!!
+                    ReleasesScreen(vm, nav, a.getString("kind")!!, a.getInt("id"), a.getInt("season"))
+                }
+                composable(Routes.SERIES) { SeriesScreen(vm, nav) }
+                composable("show/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
+                    SeriesDetailScreen(vm, nav, it.arguments!!.getInt("id"))
+                }
+                composable(Routes.DOWNLOADS) { DownloadsScreen(vm, nav) }
+                composable(Routes.INDEXERS) { IndexersScreen(vm, nav) }
+                composable(Routes.SETTINGS) { SettingsScreen(vm, nav) }
+                composable(
+                    "add/{kind}?term={term}",
+                    listOf(navArgument("kind") { type = NavType.StringType }, navArgument("term") { type = NavType.StringType; defaultValue = "" }),
+                ) {
+                    AddScreen(vm, nav, it.arguments!!.getString("kind")!!, it.arguments!!.getString("term").orEmpty())
+                }
+            }
+            }
+            }
+            Box(
+                Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(C.Bg.copy(alpha = 0.92f), C.Bg.copy(alpha = 0.6f))))
+            )
+            }
+        }
+    }
+}
+
+private fun isTabSwitch(from: String?, to: String?): Boolean {
+    val roots = tabs.map { it.route }
+    return from in roots && to in roots
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun Shared(scope: AnimatedVisibilityScope, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalNavAnimScope provides scope, content = content)
+}
+
+@Composable
+private fun BottomBar(nav: NavHostController) {
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val current = tabs.firstOrNull { route in it.matches || route == it.route }
+        ?: if (route?.startsWith("rel/") == true) tabs.first { it.route == Routes.MOVIES } else tabs[0]
+    Column(Modifier.background(C.Nav)) {
+        HorizontalDivider(color = C.Divider)
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(68.dp).padding(horizontal = 6.dp)) {
+            tabs.forEach { t ->
+                val sel = t == current
+                val color = if (sel) C.Accent else C.Dim
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).clickable {
+                        if (sel) nav.popBackStack(t.route, inclusive = false)
+                        else nav.navigate(t.route) {
+                            popUpTo(Routes.HOME) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(12.dp)).background(if (sel) Color(0xFF16202F) else Color.Transparent).padding(horizontal = 16.dp, vertical = 3.dp),
+                    ) { Icon(t.icon, null, tint = color, modifier = Modifier.size(24.dp)) }
+                    Spacer(Modifier.height(3.dp))
+                    Text(t.label, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}

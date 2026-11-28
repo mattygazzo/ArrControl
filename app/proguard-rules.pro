@@ -1,0 +1,11 @@
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn com.google.api.client.**
+-dontwarn org.joda.time.**
+-dontwarn okhttp3.internal.platform.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-keep class com.google.crypto.tink.** { *; }
+-keepclassmembers class com.arrcontrol.app.data.** { *** Companion; }
+-keepclasseswithmembers class com.arrcontrol.app.data.** { kotlinx.serialization.KSerializer serializer(...); }

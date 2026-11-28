@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/ic_sc_search"
+        android:shortcutShortLabel="@string/sc_search" android:shortcutLongLabel="@string/sc_search_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.arrcontrol.app"
+            android:targetClass="com.arrcontrol.app.MainActivity">
+            <extra android:name="route" android:value="dsearch?q=" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="discover" android:enabled="true" android:icon="@drawable/ic_sc_discover"
+        android:shortcutShortLabel="@string/sc_discover" android:shortcutLongLabel="@string/sc_discover">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.arrcontrol.app"
+            android:targetClass="com.arrcontrol.app.MainActivity">
+            <extra android:name="route" android:value="discover" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="downloads" android:enabled="true" android:icon="@drawable/ic_sc_downloads"
+        android:shortcutShortLabel="@string/sc_downloads" android:shortcutLongLabel="@string/sc_downloads">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.arrcontrol.app"
+            android:targetClass="com.arrcontrol.app.MainActivity">
+            <extra android:name="route" android:value="downloads" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="tonight" android:enabled="true" android:icon="@drawable/ic_sc_tonight"
+        android:shortcutShortLabel="@string/sc_tonight" android:shortcutLongLabel="@string/sc_tonight_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.arrcontrol.app"
+            android:targetClass="com.arrcontrol.app.MainActivity">
+            <extra android:name="route" android:value="tonight" />
+        </intent>
+    </shortcut>
+</shortcuts>
